@@ -1,7 +1,8 @@
 import streamlit as st
 
 from src.ai.context_builder import build_context, crisis_context, to_json
-from src.ai.llm_client import load_config
+from src.ai.llm_client import load_config, test_connection
+from src.utils.config import get_secret
 from src.ai.prompts import STYLE_HINTS
 from src.ai.risk_copilot import ask
 from src.services import model_service as ms
@@ -23,6 +24,13 @@ c = st.columns([1, 1, 1.3])
 c[0].markdown(f"**LLM status:** {'🟢 configured' if cfg.configured else '⚪ not configured — rule-based fallback'}")
 c[1].markdown(f"**Model:** `{cfg.model if cfg.configured else 'n/a'}`")
 style = c[2].selectbox("Answer style", list(STYLE_HINTS))
+
+if str(get_secret("SHOW_DIAGNOSTICS", "")).lower() in ("1", "true", "yes"):
+    with st.expander("🔧 Owner diagnostics (enabled by SHOW_DIAGNOSTICS)"):
+        st.write({"key found": cfg.configured, "base_url": cfg.base_url, "model": cfg.model})
+        if st.button("Test LLM connection (tiny request)"):
+            ok, msg = test_connection(cfg)
+            (st.success if ok else st.error)(msg)
 
 with st.spinner("Assembling validated context (full analysis)…"):
     full = ms.run_full_analysis(*sel.args)

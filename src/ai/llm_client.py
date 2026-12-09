@@ -18,7 +18,7 @@ from dataclasses import dataclass
 import requests
 
 from ..utils.config import get_secret
-from ..utils.logging_config import get_logger
+from ..utils.logging_config import get_logger, redact
 
 log = get_logger(__name__)
 
@@ -42,6 +42,28 @@ class LLMConfig:
     @property
     def configured(self) -> bool:
         return bool(self.api_key)
+
+
+def _provider_msg(r, key: str) -> str:
+    """Provider's own error text (e.g. OpenRouter {'error': {'message': ...}}), key scrubbed."""
+    try:
+        j = r.json()
+        e = j.get("error", j)
+        m = e.get("message") if isinstance(e, dict) else str(e)
+    except Exception:  # noqa: BLE001
+        m = (getattr(r, "text", "") or "")[:200]
+    return redact(str(m or ""))[:250].replace(key or "\0", "***")
+
+
+def test_connection(cfg: "LLMConfig | None" = None) -> tuple[bool, str]:
+    """Tiny real request (max_tokens=5) so the owner can see the exact failure reason."""
+    cfg = cfg or load_config()
+    try:
+        chat([{"role": "user", "content": "Reply with the single word: ok"}], LLMConfig(cfg.api_key, cfg.base_url, cfg.model,
+             timeout=30, max_tokens=5), retries=0)
+        return True, f"OK — model '{cfg.model}' at {cfg.base_url} responded."
+    except LLMUnavailable as exc:
+        return False, str(exc)
 
 
 def load_config() -> LLMConfig:
@@ -68,9 +90,16 @@ def chat(messages: list[dict], cfg: LLMConfig | None = None, retries: int = 2) -
                 time.sleep(2 * (attempt + 1))
                 continue
             if r.status_code in (401, 403):
-                raise LLMUnavailable("LLM provider rejected the credentials (check LLM_API_KEY).")
+                raise LLMUnavailable(f"The provider rejected the API key (HTTP {r.status_code}). Check the key is valid, "
+                                     "not revoked, and has no extra spaces/quotes. " + _provider_msg(r, cfg.api_key))
+            if r.status_code == 402:
+                raise LLMUnavailable("The provider says the account has insufficient credits (HTTP 402). Add credits or use "
+                                     "a free model via LLM_MODEL. " + _provider_msg(r, cfg.api_key))
+            if r.status_code in (400, 404):
+                raise LLMUnavailable(f"The provider rejected the request (HTTP {r.status_code}) — the model name "
+                                     f"'{cfg.model}' may be invalid or unavailable to your account. " + _provider_msg(r, cfg.api_key))
             if r.status_code >= 400:
-                last = f"LLM provider returned HTTP {r.status_code}"
+                last = f"LLM provider returned HTTP {r.status_code}. " + _provider_msg(r, cfg.api_key)
                 time.sleep(1 + attempt)
                 continue
             data = r.json()

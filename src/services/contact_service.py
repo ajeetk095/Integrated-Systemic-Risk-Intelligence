@@ -25,7 +25,7 @@ from email.utils import formataddr, make_msgid
 import requests
 
 from ..utils.config import get_secret
-from ..utils.logging_config import get_logger
+from ..utils.logging_config import get_logger, redact
 from ..utils.validation import ValidationError, sanitize_text, validate_email
 
 log = get_logger(__name__)
@@ -41,8 +41,24 @@ class ContactMessage:
     honeypot: str = ""
 
 
+def _smtp_settings() -> dict | None:
+    user, pwd = get_secret("SMTP_USER"), get_secret("SMTP_PASSWORD")
+    if not (user and pwd):
+        return None
+    host = get_secret("SMTP_HOST") or ("smtp.gmail.com" if user.lower().endswith(("@gmail.com", "@googlemail.com")) else None)
+    if not host:
+        return None
+    try:
+        port = int(get_secret("SMTP_PORT") or 465)
+    except ValueError:
+        port = 465
+    # Google shows app passwords in 4 groups separated by spaces; SMTP wants them joined.
+    return {"host": host, "port": port, "user": user.strip(), "password": pwd.replace(" ", ""),
+            "recipient": (get_secret("CONTACT_RECIPIENT") or user).strip()}
+
+
 def backend() -> str | None:
-    if get_secret("SMTP_HOST") and get_secret("SMTP_USER") and get_secret("SMTP_PASSWORD"):
+    if _smtp_settings():
         return "smtp"
     if get_secret("FORMSPREE_ENDPOINT"):
         return "formspree"
@@ -81,9 +97,8 @@ def build_email(msg: ContactMessage, sender: str, recipient: str) -> EmailMessag
 
 
 def _send_smtp(msg: ContactMessage) -> None:
-    host, port = get_secret("SMTP_HOST"), int(get_secret("SMTP_PORT", "465"))
-    user, pwd = get_secret("SMTP_USER"), get_secret("SMTP_PASSWORD")
-    recipient = get_secret("CONTACT_RECIPIENT") or user
+    c = _smtp_settings()
+    host, port, user, pwd, recipient = c["host"], c["port"], c["user"], c["password"], c["recipient"]
     em = build_email(msg, user, recipient)
     ctx = ssl.create_default_context()
     if port == 465:
@@ -116,4 +131,52 @@ def send(msg: ContactMessage) -> tuple[bool, str]:
         return True, "Thank you — your message has been sent. I'll reply to the email address you provided."
     except Exception as exc:  # noqa: BLE001
         log.warning("Contact delivery failed via %s: %s", b, type(exc).__name__)
+        LAST_ERROR["detail"] = describe_error(exc)   # shown only in the owner diagnostics panel
         return False, "Sorry, the message could not be delivered right now. Please try again later."
+
+
+LAST_ERROR: dict = {"detail": ""}
+
+
+def describe_error(exc: Exception) -> str:
+    """Human-readable, credential-free explanation of an SMTP/Formspree failure."""
+    s = _smtp_settings()
+    text = redact(f"{type(exc).__name__}: {exc}")
+    if s:
+        text = text.replace(s["password"], "***")
+    hint = ""
+    if isinstance(exc, smtplib.SMTPAuthenticationError):
+        hint = (" → Login rejected. For Gmail you must use a 16-character App Password (needs 2-Step Verification), "
+                "not your normal password, and SMTP_USER must be the full address.")
+    elif isinstance(exc, (smtplib.SMTPConnectError, TimeoutError, OSError)) and not isinstance(exc, smtplib.SMTPException):
+        hint = " → Could not reach the mail server: check SMTP_HOST/SMTP_PORT (465 = SSL, 587 = STARTTLS)."
+    elif isinstance(exc, smtplib.SMTPRecipientsRefused):
+        hint = " → The recipient address was refused; check CONTACT_RECIPIENT."
+    elif isinstance(exc, ssl.SSLError):
+        hint = " → TLS mismatch: use port 465 for SSL or 587 for STARTTLS."
+    return text[:300] + hint
+
+
+def test_connection() -> tuple[bool, str]:
+    """Owner diagnostic: connect + log in (SMTP) or probe the endpoint (Formspree). Sends NO email."""
+    b = backend()
+    if b is None:
+        return False, "No mail backend configured: need SMTP_USER + SMTP_PASSWORD (host defaults to Gmail) or FORMSPREE_ENDPOINT."
+    try:
+        if b == "smtp":
+            c = _smtp_settings(); ctx = ssl.create_default_context()
+            if c["port"] == 465:
+                with smtplib.SMTP_SSL(c["host"], c["port"], context=ctx, timeout=20) as s:
+                    s.login(c["user"], c["password"])
+            else:
+                with smtplib.SMTP(c["host"], c["port"], timeout=20) as s:
+                    s.starttls(context=ctx); s.login(c["user"], c["password"])
+            return True, f"SMTP login OK on {c['host']}:{c['port']}; messages will go to {c['recipient']}."
+        r = requests.get(get_secret("FORMSPREE_ENDPOINT"), timeout=15)
+        return (r.status_code < 500), f"Formspree endpoint reachable (HTTP {r.status_code})."
+    except Exception as exc:  # noqa: BLE001
+        msg = describe_error(exc)
+        s = _smtp_settings()
+        if s and isinstance(exc, smtplib.SMTPAuthenticationError) and len(s["password"]) != 16:
+            msg += f" Note: the configured password has {len(s['password'])} characters after removing spaces; a Gmail App Password has exactly 16."
+        return False, msg

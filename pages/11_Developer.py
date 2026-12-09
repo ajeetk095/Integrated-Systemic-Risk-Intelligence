@@ -2,6 +2,7 @@ import time
 
 import streamlit as st
 
+from src.services import contact_service as cs
 from src.services.contact_service import ContactMessage, backend, check_cooldown, send
 from src.utils.config import get_secret
 from src.utils.validation import ValidationError
@@ -77,4 +78,12 @@ with right:
                     st.error(msg)
             except ValidationError as exc:
                 st.error(str(exc))
+    if str(get_secret("SHOW_DIAGNOSTICS", "")).lower() in ("1", "true", "yes"):
+        with st.expander("🔧 Owner diagnostics (enabled by SHOW_DIAGNOSTICS)"):
+            st.write({"backend": configured or "none"})
+            if cs.LAST_ERROR["detail"]:
+                st.error("Last delivery error: " + cs.LAST_ERROR["detail"])
+            if st.button("Test mail connection (sends no email)"):
+                ok, msg = cs.test_connection()
+                (st.success if ok else st.error)(msg)
     st.caption("Messages are delivered by email and not stored by this app.")

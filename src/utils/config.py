@@ -157,14 +157,57 @@ DISCLAIMER = (
 
 def get_secret(name: str, default: str | None = None) -> str | None:
     """Read a secret from env vars first, then Streamlit secrets. Never logs values."""
-    val = os.environ.get(name)
-    if val:
-        return val
+    for n in (name, *SECRET_ALIASES.get(name, ())):
+        val = os.environ.get(n)
+        if val and val.strip():
+            return val.strip().strip('"').strip("'")
     try:
         import streamlit as st  # local import: modules must work without Streamlit
 
-        if name in st.secrets:
-            return str(st.secrets[name])
+        flat = _flatten_secrets(st.secrets)
+        # File-only aliases (generic names such as user/password/host). They are never looked up in the
+        # environment, where e.g. USER or HOST mean something else.
+        for n in (name, *SECRET_ALIASES.get(name, ()), *SECRET_FILE_ALIASES.get(name, ())):
+            v = flat.get(n.lower())
+            if v is not None and str(v).strip():
+                return str(v).strip()
     except Exception:
         pass
     return default
+
+
+# Alternative names people commonly use. First match wins; the canonical name is always tried first.
+SECRET_ALIASES = {
+    "SMTP_USER": ("EMAIL_USER", "EMAIL_ADDRESS", "GMAIL_USER", "EMAIL", "SENDER_EMAIL"),
+    "SMTP_PASSWORD": ("EMAIL_PASSWORD", "EMAIL_PASS", "SMTP_PASS", "GMAIL_APP_PASSWORD", "APP_PASSWORD"),
+    "SMTP_HOST": ("EMAIL_HOST", "MAIL_SERVER"),
+    "SMTP_PORT": ("EMAIL_PORT", "MAIL_PORT"),
+    "CONTACT_RECIPIENT": ("RECIPIENT_EMAIL", "CONTACT_EMAIL", "TO_EMAIL", "RECEIVER_EMAIL"),
+    "LLM_API_KEY": ("OPENROUTER_API_KEY", "OPENROUTER_KEY"),
+}
+
+
+SECRET_FILE_ALIASES = {
+    "SMTP_USER": ("user", "username"),
+    "SMTP_PASSWORD": ("password", "pass"),
+    "SMTP_HOST": ("host", "smtp_server", "server"),
+    "SMTP_PORT": ("port",),
+    "CONTACT_RECIPIENT": ("to_address", "to", "recipient"),
+}
+
+
+def _flatten_secrets(secrets, _depth: int = 0) -> dict:
+    """Lower-cased name -> value, including keys that ended up inside a [section] table
+    (a very common secrets.toml mistake: anything written after a [header] becomes nested)."""
+    out: dict = {}
+    try:
+        items = list(secrets.items())
+    except Exception:
+        return out
+    for k, v in items:
+        if hasattr(v, "items") and _depth < 3:
+            for kk, vv in _flatten_secrets(v, _depth + 1).items():
+                out.setdefault(kk, vv)
+        else:
+            out[str(k).lower()] = v
+    return out
