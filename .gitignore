@@ -1,0 +1,26 @@
+# Secrets — never commit
+.streamlit/secrets.toml
+.env
+*.env
+
+# Caches and runtime data
+data/cache/
+data_cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+*.parquet
+
+# Environments / IDE / OS
+.venv/
+venv/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Build
+dist/
+build/
+*.egg-info/
