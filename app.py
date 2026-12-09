@@ -5,6 +5,7 @@ Entry point for Streamlit (`streamlit run app.py`). Pages live in /pages.
 import streamlit as st
 
 from src.utils.config import APP_NAME, APP_SHORT, APP_TAGLINE, DISCLAIMER
+from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import card, page_setup, sidebar
 
 page_setup("Home", "📡")
@@ -12,6 +13,7 @@ sel = sidebar()
 
 st.markdown("<div class='small-muted'>MScFE 692 · Capstone Review · Group Work Project 1</div>", unsafe_allow_html=True)
 st.title(f"{APP_SHORT} — {APP_NAME}")
+page_assistant("home", None)
 st.markdown(f"#### {APP_TAGLINE}")
 st.write(
     "Does integrated monitoring of **credit, funding, volatility and correlation** warn of systemic stress earlier than "

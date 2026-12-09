@@ -1,11 +1,13 @@
 import streamlit as st
 
 from src.utils.config import APP_NAME, APP_SHORT, APP_TAGLINE, DISCLAIMER
+from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import page_setup, sidebar
 
 page_setup("About", "ℹ️")
 sidebar()
 st.title(f"About {APP_SHORT}")
+page_assistant("about", None)
 st.markdown(f"**{APP_NAME} — {APP_TAGLINE}**")
 st.markdown("""
 ### Objective

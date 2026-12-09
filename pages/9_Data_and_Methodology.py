@@ -3,11 +3,13 @@ import streamlit as st
 
 from src.services.export_service import metadata_block, to_csv_bytes
 from src.utils.config import FRED_SERIES, PROJECT_ROOT, TICKER_NAMES
+from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import load_core, page_setup, sidebar, status_banner
 
 page_setup("Data & Methodology", "📚")
 sel = sidebar()
 st.title("Data Sources & Methodology")
+page_assistant("data", None)
 b = load_core(sel)
 
 tabs = st.tabs(["Data directory", "Data quality", "Audit findings", "Methodology", "References"])

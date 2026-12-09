@@ -6,12 +6,14 @@ from src.services import contact_service as cs
 from src.services.contact_service import ContactMessage, backend, check_cooldown, send
 from src.utils.config import get_secret
 from src.utils.validation import ValidationError
+from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import page_setup, sidebar
 
 page_setup("Developer", "👤")
 sidebar()
 
 st.title("About the Developer")
+page_assistant("developer", None)
 left, right = st.columns([1.35, 1], gap="large")
 
 with left:

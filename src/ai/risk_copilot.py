@@ -9,8 +9,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..utils.formatting import ordinal
 from ..utils.validation import validate_user_question
 from .context_builder import to_json
+from .page_guides import guide_for, guide_markdown, match_faq
 from .llm_client import LLMUnavailable, chat, load_config
 from .prompts import SYSTEM_PROMPT, build_user_prompt
 
@@ -28,10 +30,7 @@ def _lead(x) -> str:
     return "no early flag" if x is None or x != x else f"lead {x:.0f} d"
 
 
-def _ord(x) -> str:
-    n = int(round(float(x)))
-    suf = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
-    return f"{n}{suf}"
+_ord = ordinal
 
 
 def _f(x, fmt="{:.3f}"):
@@ -42,6 +41,18 @@ def fallback_answer(question: str, ctx: dict) -> str:
     q = question.lower()
     s = ctx.get("current_snapshot", {})
     parts = []
+    page_id = ctx.get("page_id")
+    if page_id:
+        # Page-assistant mode: answer "what is this page / how do I read it" from the page guide.
+        faq = match_faq(page_id, question)
+        overview = any(k in q for k in ["explain this page", "this page", "how do i read", "how to read", "overview", "what is this",
+                                        "how to use", "what can i", "help", "controls", "what does this show", "where should i start",
+                                        "what is this project", "about this"])
+        if faq or overview or not s:
+            body = faq if faq else guide_markdown(page_id)
+            if faq and not overview:
+                body += f"\n\n_(Page: {guide_for(page_id)['title']}. Ask \"Explain this page\" for a full walkthrough.)_"
+            return body + "\n\n_Answered from the page guide (rule-based; no LLM configured or LLM unavailable)._"
     if s.get("data_status") == "Simulated":
         parts.append("> **Note:** these figures come from the notebook's SIMULATED reproduction dataset, not real market data.")
 
@@ -135,7 +146,12 @@ def ask(question: str, ctx: dict, style: str = "Executive summary", history: lis
     for h in (history or [])[-6:]:
         if h.get("role") in ("user", "assistant"):
             msgs.append({"role": h["role"], "content": str(h["content"])[:2000]})
-    msgs.append({"role": "user", "content": build_user_prompt(question, to_json(ctx), style)})
+    prompt_q = question
+    if ctx.get("page_id"):
+        g = guide_for(ctx["page_id"])
+        prompt_q = (f"[The user is on the page '{g['title']}'. Use ctx.page_guide to explain what the page shows and how to read "
+                    f"it, and the current values in the context where relevant.] {question}")
+    msgs.append({"role": "user", "content": build_user_prompt(prompt_q, to_json(ctx), style)})
     try:
         return CopilotAnswer(chat(msgs, cfg), f"LLM ({cfg.model})", keys)
     except LLMUnavailable as exc:

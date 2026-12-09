@@ -39,6 +39,7 @@ def style(fig: go.Figure, title: str, subtitle: str = "", height: int = 420, y_t
 
 def shade_crises(fig: go.Figure, idx, row=None, col=None) -> None:
     lo, hi = pd.Timestamp(idx.min()), pd.Timestamp(idx.max())
+    shown = 0
     for name, (s, e) in STRESS_WINDOWS.items():
         s, e = pd.Timestamp(s), pd.Timestamp(e)
         if e < lo or s > hi:
@@ -47,20 +48,31 @@ def shade_crises(fig: go.Figure, idx, row=None, col=None) -> None:
         if row:
             fig.add_vrect(row=row, col=col, **kw)
         else:
-            fig.add_vrect(annotation_text=name, annotation_position="top left",
-                          annotation_font=dict(size=10, color=MUTED), **kw)
+            # alternate label height + side so neighbouring windows (Aug 2007 / 2008 GFC) never print on top of each other
+            fig.add_vrect(annotation_text=name, annotation_position="top left" if shown % 2 == 0 else "top right",
+                          annotation_yshift=-(shown % 2) * 16, annotation_font=dict(size=10, color=MUTED), **kw)
+        shown += 1
 
 
-def sri_chart(sri: pd.DataFrame, title="Systemic Risk Indicator (SRI)") -> go.Figure:
+def sri_chart(sri: pd.DataFrame, title="Systemic Risk Indicator (SRI)", show_flags=True, show_shading=True,
+              range_slider=True) -> go.Figure:
     d = sri.dropna(subset=["SRI"])
     fig = go.Figure()
     fig.add_scatter(x=d.index, y=d["SRI"], name="SRI", line=dict(color=ACCENT, width=1.4))
     fig.add_scatter(x=d.index, y=d["SRI_threshold"], name="Threshold (rolling 90th pct)", line=dict(color=WARN, width=1.2, dash="dot"))
-    f = d[d["SRI_flag"]]
-    fig.add_scatter(x=f.index, y=f["SRI"], mode="markers", name="Flag", marker=dict(color=BAD, size=3.5))
-    shade_crises(fig, d.index)
-    return style(fig, title, f"z(AR) × (1 + max(z(credit widening), 0)) · {_range(d.index)} · shaded = stress windows",
-                 y_title="SRI (z-score units)")
+    if show_flags:
+        f = d[d["SRI_flag"]]
+        fig.add_scatter(x=f.index, y=f["SRI"], mode="markers", name="Flag (SRI > threshold)",
+                        marker=dict(color=BAD, size=5, line=dict(width=0.5, color=PANEL)),
+                        hovertemplate="%{x|%Y-%m-%d}<br>SRI %{y:.2f}<extra>flag</extra>")
+    if show_shading:
+        shade_crises(fig, d.index)
+    fig = style(fig, title, f"z(AR) × (1 + max(z(credit widening), 0)) · {_range(d.index)}"
+                + (" · shaded = stress windows" if show_shading else ""), y_title="SRI (z-score units)")
+    if range_slider:
+        fig.update_xaxes(rangeslider=dict(visible=True, thickness=0.07, bgcolor=BG))
+        fig.update_layout(height=470)
+    return fig
 
 
 def lines(df: pd.DataFrame, title: str, y_title: str, subtitle: str = "", height=380, crises=True) -> go.Figure:
@@ -96,32 +108,54 @@ def heatmap(m: pd.DataFrame, title: str, subtitle: str = "", zmin=-1, zmax=1, he
     return fig
 
 
-def risk_timeline(ind: pd.DataFrame, title="Risk classification timeline") -> go.Figure:
+def risk_timeline(ind: pd.DataFrame, title="Risk classification timeline", resolution: str = "Auto") -> go.Figure:
     d = ind.dropna(subset=["risk_level"])
+    weekly = resolution == "Weekly (max)" or (resolution == "Auto" and len(d) > 500)
+    note = ""
+    if weekly and len(d):
+        from ..analytics.risk_metrics import classify
+        n = d["n_channels_active"].resample("W-FRI").max().dropna()
+        d = pd.DataFrame({"n_channels_active": n, "risk_level": classify(n)})
+        note = " · weekly maximum (hover for the exact week)"
     fig = go.Figure()
     for lvl, col in RISK_COLORS.items():
         sub = d[d["risk_level"] == lvl]
         if len(sub):
             fig.add_bar(x=sub.index, y=sub["n_channels_active"].clip(lower=0.15), name=lvl, marker_color=col,
-                        marker_line_width=0)
+                        marker_line_width=0, customdata=sub["n_channels_active"],
+                        hovertemplate="%{x|%Y-%m-%d}<br>%{customdata:.0f} channel(s) active<extra>" + lvl + "</extra>")
     shade_crises(fig, d.index)
-    fig = style(fig, title, f"Channels active (0–3) mapped to Normal / Elevated / High / Critical · {_range(d.index)}", 300,
+    fig = style(fig, title, f"Channels active (0–3) mapped to Normal / Elevated / High / Critical · {_range(d.index)}{note}", 300,
                 "Channels active")
     fig.update_layout(bargap=0, barmode="overlay")
     fig.update_yaxes(range=[0, 3.2], dtick=1)
     return fig
 
 
-def gauge(value: float, title: str, suffix="th pct") -> go.Figure:
-    v = None if value is None or np.isnan(value) else value * 100
-    fig = go.Figure(go.Indicator(mode="gauge+number", value=v if v is not None else 0,
-                                 number=dict(suffix=suffix, font=dict(size=26, color=TEXT)),
-                                 gauge=dict(axis=dict(range=[0, 100], tickcolor=MUTED), bar=dict(color=ACCENT),
-                                            bgcolor=GRID, borderwidth=0,
-                                            steps=[dict(range=[0, 50], color="#14301F"), dict(range=[50, 80], color="#3A3214"),
-                                                   dict(range=[80, 95], color="#40261A"), dict(range=[95, 100], color="#46191C")])))
-    fig.update_layout(paper_bgcolor=PANEL, height=200, margin=dict(l=20, r=20, t=40, b=10),
-                      title=dict(text=title, font=dict(size=13, color=MUTED)), font=dict(color=TEXT))
+def _gauge_color(pct: float) -> str:
+    return GOOD if pct < 50 else WARN if pct < 80 else "#F07B3F" if pct < 95 else BAD
+
+
+def gauge(value: float, title: str, suffix="") -> go.Figure:
+    """Percentile gauge. The number sits *below* the dial (no overlap with the arc, never truncated);
+    a missing value is shown as n/a instead of a misleading zero."""
+    from ..utils.formatting import ordinal
+    missing = value is None or (isinstance(value, float) and np.isnan(value))
+    v = 0.0 if missing else float(value) * 100
+    fig = go.Figure(go.Indicator(
+        mode="gauge", value=v,
+        gauge=dict(axis=dict(range=[0, 100], tickvals=[0, 50, 80, 95, 100], ticktext=["0", "50", "80", "95", "100"],
+                             tickfont=dict(size=10, color=MUTED), tickcolor=MUTED),
+                   bar=dict(color=MUTED if missing else _gauge_color(v), thickness=0.28), bgcolor=GRID, borderwidth=0,
+                   steps=[dict(range=[0, 50], color="#14301F"), dict(range=[50, 80], color="#3A3214"),
+                          dict(range=[80, 95], color="#40261A"), dict(range=[95, 100], color="#46191C")]),
+        domain=dict(x=[0.04, 0.96], y=[0.30, 1.0])))
+    fig.add_annotation(x=0.5, y=0.16, xref="paper", yref="paper", showarrow=False,
+                       text=f"<b>{'n/a' if missing else ordinal(v)}</b>", font=dict(size=24, color=TEXT))
+    fig.add_annotation(x=0.5, y=-0.02, xref="paper", yref="paper", showarrow=False, yanchor="bottom",
+                       text="percentile vs history", font=dict(size=11, color=MUTED))
+    fig.update_layout(paper_bgcolor=PANEL, height=210, margin=dict(l=14, r=14, t=34, b=8),
+                      title=dict(text=title, font=dict(size=13, color=MUTED), x=0.04), font=dict(color=TEXT))
     return fig
 
 

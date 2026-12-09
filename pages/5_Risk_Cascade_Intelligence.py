@@ -4,6 +4,7 @@ from src.analytics.cascade_analysis import CASCADE_ORDER, event_sequence, hypoth
 from src.services import model_service as ms
 from src.utils.config import STRESS_WINDOWS
 from src.visualization import charts as ch
+from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import date_window_slider, load_core, page_setup, show_data, sidebar, status_banner
 from src.visualization.risk_network import cascade_network, sequence_timeline
 
@@ -17,6 +18,7 @@ b = load_core(sel)
 if b is None:
     st.stop()
 status_banner(b)
+page_assistant("cascade", b)
 
 max_lag = st.slider("Maximum Granger lag (trading days)", 1, 20, 5)
 with st.spinner("Running pairwise Granger tests and lead-lag analysis…"):

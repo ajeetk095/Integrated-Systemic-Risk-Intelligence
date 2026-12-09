@@ -4,11 +4,13 @@ import streamlit as st
 from src.data import extra_providers as xp
 from src.data.providers import ProviderError
 from src.visualization import charts as ch
+from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import page_setup, show_data, sidebar
 
 page_setup("Data Connectors", "🔌")
 sidebar()
 st.title("Data Connectors")
+page_assistant("connectors", None)
 st.caption("Optional providers that switch on when their key is present in Streamlit secrets. Keys are never displayed or "
            "logged. Data here is end-of-day or delayed unless a provider states otherwise; it is shown for monitoring and "
            "cross-checking and is **not** an input to the estimated models.")

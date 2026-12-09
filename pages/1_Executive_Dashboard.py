@@ -3,8 +3,12 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from src.analytics.risk_metrics import ESCALATION, key_developments
-from src.utils.config import RISK_COLORS
+from src.services import model_service as ms
+from src.utils.config import DEFAULT_PARAMS, PARAM_SPECS, RISK_COLORS
+from src.utils.formatting import ordinal
+from src.utils.validation import ValidationError
 from src.visualization import charts as ch
+from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import card, date_window_slider, fmt, load_core, page_setup, risk_pill, show_data, sidebar, status_banner
 
 page_setup("Executive Dashboard", "📊")
@@ -14,6 +18,7 @@ b = load_core(sel)
 if b is None:
     st.stop()
 status_banner(b)
+page_assistant("exec", b)
 
 ind = b["indicators"].dropna(subset=["SRI"])
 if ind.empty:
@@ -28,17 +33,17 @@ st.markdown(f"### Systemic risk level: {risk_pill(level)} <span class='small-mut
             unsafe_allow_html=True)
 c = st.columns(6)
 c[0].markdown(card("Systemic Risk Indicator", fmt(last["SRI"], "{:.2f}"),
-                   f"threshold {fmt(sri_row['SRI_threshold'], '{:.2f}')} · {fmt(last['SRI_pct']*100, '{:.0f}')}th pct"),
+                   f"threshold {fmt(sri_row['SRI_threshold'], '{:.2f}')} · {ordinal(last['SRI_pct']*100)} pct"),
               unsafe_allow_html=True)
 c[1].markdown(card("Channels active", f"{int(last['n_channels_active'])} / 3", "≥2 = integrated warning",
                    RISK_COLORS.get(level)), unsafe_allow_html=True)
-c[2].markdown(card("Credit stress", fmt(last["credit_spread"], "{:.2f}%"), f"{fmt(last['credit_pct']*100, '{:.0f}')}th pct (credit spread)"),
+c[2].markdown(card("Credit stress", fmt(last["credit_spread"], "{:.2f}%"), f"{ordinal(last['credit_pct']*100)} pct (credit spread)"),
               unsafe_allow_html=True)
-c[3].markdown(card("Funding stress", fmt(last["funding_composite_z"], "{:+.2f} z"), f"spread at {fmt(last['funding_pct']*100, '{:.0f}')}th pct"),
+c[3].markdown(card("Funding stress", fmt(last["funding_composite_z"], "{:+.2f} z"), f"spread at {ordinal(last['funding_pct']*100)} pct"),
               unsafe_allow_html=True)
-c[4].markdown(card("Market volatility", fmt(last["volatility_ann"], "{:.1%}"), f"21d ann. · {fmt(last['volatility_pct']*100, '{:.0f}')}th pct"),
+c[4].markdown(card("Market volatility", fmt(last["volatility_ann"], "{:.1%}"), f"21d ann. · {ordinal(last['volatility_pct']*100)} pct"),
               unsafe_allow_html=True)
-c[5].markdown(card("Correlation stress", fmt(last["avg_corr"], "{:.2f}"), f"60d avg pairwise · {fmt(last['correlation_pct']*100, '{:.0f}')}th pct"),
+c[5].markdown(card("Correlation stress", fmt(last["avg_corr"], "{:.2f}"), f"60d avg pairwise · {ordinal(last['correlation_pct']*100)} pct"),
               unsafe_allow_html=True)
 st.caption("Percentiles are point-in-time (expanding history up to each date), so no future data is used.")
 
@@ -85,9 +90,15 @@ for col, (k, lab) in zip(g, [("SRI_pct", "Systemic risk"), ("credit_pct", "Credi
 
 # ---------------- history
 st.subheader("Historical risk trend")
-lo, hi = date_window_slider(ind.index, "exec_win", default_years=50)
-st.plotly_chart(ch.sri_chart(b["sri"].loc[lo:hi]), width="stretch")
-st.plotly_chart(ch.risk_timeline(ind.loc[lo:hi]), width="stretch")
+lo, hi = date_window_slider(ind.index, "exec_win", default_years=3)
+o1, o2, o3, o4 = st.columns(4)
+show_flags = o1.toggle("Flag markers", value=True, key="exec_flags", help="Mark days the SRI is above its rolling threshold.")
+show_shade = o2.toggle("Crisis shading", value=True, key="exec_shade", help="Shade the named historical crisis windows.")
+show_slider = o3.toggle("Range slider", value=True, key="exec_rs")
+res = o4.selectbox("Timeline resolution", ["Auto", "Daily", "Weekly (max)"], key="exec_res",
+                   help="Weekly (max) shows the worst level in each week, which stays readable over long windows.")
+st.plotly_chart(ch.sri_chart(b["sri"].loc[lo:hi], show_flags=show_flags, show_shading=show_shade, range_slider=show_slider), width="stretch")
+st.plotly_chart(ch.risk_timeline(ind.loc[lo:hi], resolution=res), width="stretch")
 
 contrib = b["sri"].loc[lo:hi, ["contrib_correlation", "contrib_credit_amplification"]].dropna()
 fig = go.Figure()
@@ -98,6 +109,51 @@ fig.add_scatter(x=contrib.index, y=contrib["contrib_credit_amplification"], name
 st.plotly_chart(ch.style(fig, "SRI attribution: correlation vs credit amplification",
                          "Exact additive split of SRI = z(AR) + z(AR)·max(z(cw),0)", 340, "SRI units"), width="stretch")
 show_data(ind.loc[lo:hi], key="executive_indicators")
+
+# ---------------- simulation: alternative parameter set
+st.subheader("Simulation: try an alternative parameter set")
+with st.expander("Compare the current results with a different model setting", expanded=False):
+    st.caption("This re-runs the real model on the same data with the parameters you choose below — it does not invent values. "
+               "Your sidebar settings stay as the baseline. Parameters are validated against fixed bounds.")
+    base = dict(sel.overrides)
+    with st.form("exec_sim_form"):
+        cols = st.columns(4)
+        alt = {}
+        for col, name in zip(cols, ["sri_threshold_q", "ar_window", "funding_z_threshold", "min_channels"]):
+            label, lo_, hi_, step, hlp = PARAM_SPECS[name]
+            dflt = base.get(name, getattr(DEFAULT_PARAMS, name))
+            alt[name] = col.slider(label, lo_, hi_, type(lo_)(dflt) if isinstance(lo_, int) else float(dflt), step, help=hlp,
+                                   key=f"sim_{name}")
+        run = st.form_submit_button("Run simulation", width="stretch")
+    if run:
+        merged = {**base, **alt}
+        ov = tuple(sorted((k, v) for k, v in merged.items() if v != getattr(DEFAULT_PARAMS, k)))
+        try:
+            with st.spinner("Re-running the model…"):
+                alt_b = ms.core_results(sel.mode, sel.tickers, sel.start, sel.end, sel.funding,
+                                        (sel.faithful, ov) if ov else sel.faithful)
+            st.session_state["pa_exec_sim"] = {"sri": alt_b["sri"], "ind": alt_b["indicators"], "alt": alt}
+        except (ValidationError, ValueError) as exc:
+            st.error(f"Simulation could not run: {exc}")
+    sim = st.session_state.get("pa_exec_sim")
+    if sim is not None:
+        a_sri, a_ind = sim["sri"].loc[lo:hi], sim["ind"].dropna(subset=["SRI"])
+        f2 = go.Figure()
+        f2.add_scatter(x=b["sri"].loc[lo:hi].index, y=b["sri"].loc[lo:hi, "SRI"], name="Baseline SRI", line=dict(color=ch.ACCENT, width=1.4))
+        f2.add_scatter(x=a_sri.index, y=a_sri["SRI"], name="Simulated SRI", line=dict(color=ch.WARN, width=1.4, dash="dot"))
+        st.plotly_chart(ch.style(f2, "Baseline vs simulated SRI", "", 340, "SRI units"), width="stretch")
+        if not a_ind.empty:
+            m1, m2, m3 = st.columns(3)
+            m1.metric("Level today (baseline → simulated)", f"{level} → {a_ind.iloc[-1]['risk_level']}")
+            m2.metric("Channels active", f"{int(last['n_channels_active'])} → {int(a_ind.iloc[-1]['n_channels_active'])}")
+            base_days = int((ind.loc[lo:hi, "n_channels_active"] >= 2).sum())
+            sim_days = int((a_ind.loc[lo:hi, "n_channels_active"] >= 2).sum())
+            m3.metric("Days with ≥2 channels (window)", f"{base_days} → {sim_days}")
+        st.caption(f"Simulated settings: {sim['alt']}. Simulation results are model output under hypothetical parameters, "
+                   "not forecasts or recommendations.")
+        if st.button("Clear simulation", key="exec_sim_clear"):
+            st.session_state.pop("pa_exec_sim", None)
+            st.rerun()
 
 # ---------------- latest observation timestamps
 st.subheader("Latest data observations")

@@ -28,7 +28,7 @@ from ..models import quantile_regression as qr
 from ..models import var_models as vm
 from ..models.pca_risk import eigen_spectrum
 from ..models.systemic_risk import sensitivity_grid, systemic_risk_indicator
-from ..utils.config import DEFAULT_PARAMS, STRESS_WINDOWS, ModelParams
+from ..utils.config import DEFAULT_PARAMS, PARAM_SPECS, STRESS_WINDOWS, ModelParams
 from ..utils.logging_config import get_logger
 from ..utils.validation import validate_tickers
 
@@ -52,8 +52,35 @@ def _cache(ttl=None, max_entries=16):
     return deco
 
 
-def params_for(faithful: bool) -> ModelParams:
-    return replace(DEFAULT_PARAMS, faithful=faithful)
+def clear_memory_caches() -> None:
+    """Clear the lru_cache fallback used outside Streamlit (st.cache_data is cleared by the caller)."""
+    for fn in list(globals().values()):
+        if hasattr(fn, "cache_clear"):
+            try:
+                fn.cache_clear()
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def params_for(variant) -> ModelParams:
+    """`variant` is either a bool (faithful flag) or (faithful, ((name, value), ...)) with user overrides.
+    The tuple form is hashable, so every parameter combination gets its own cache entry."""
+    if isinstance(variant, tuple):
+        faithful, overrides = variant
+        clean = {}
+        for k, v in overrides:
+            if k not in PARAM_SPECS:
+                raise ValueError(f"Unknown parameter override: {k}")
+            _, lo, hi, _, _ = PARAM_SPECS[k]
+            if not lo <= v <= hi:
+                raise ValueError(f"{k}={v} is outside the allowed range [{lo}, {hi}]")
+            clean[k] = type(getattr(DEFAULT_PARAMS, k))(v)
+        return replace(DEFAULT_PARAMS, faithful=bool(faithful), **clean)
+    return replace(DEFAULT_PARAMS, faithful=bool(variant))
+
+
+def faithful_of(variant) -> bool:
+    return bool(variant[0] if isinstance(variant, tuple) else variant)
 
 
 @_cache(ttl=6 * 3600, max_entries=8)
@@ -188,7 +215,7 @@ def spectrum_results(mode, tickers, start, end, funding, step: int = 5) -> dict:
 @_cache(max_entries=2)
 def sensitivity_results(mode, tickers, start, end, funding, faithful) -> pd.DataFrame:
     ds = load_dataset(mode, tickers, start, end, funding)
-    return sensitivity_grid(ds.df[list(tickers)], ds.df["credit_spread"], faithful=faithful)
+    return sensitivity_grid(ds.df[list(tickers)], ds.df["credit_spread"], faithful=faithful_of(faithful))
 
 
 def run_full_analysis(mode, tickers, start, end, funding, faithful) -> dict:

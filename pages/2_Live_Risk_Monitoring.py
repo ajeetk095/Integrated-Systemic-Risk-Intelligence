@@ -5,6 +5,7 @@ import streamlit as st
 from src.services import model_service as ms
 from src.utils.config import TICKER_NAMES
 from src.visualization import charts as ch
+from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import date_window_slider, load_core, page_setup, show_data, sidebar, status_banner
 
 page_setup("Live Risk Monitoring", "📈")
@@ -14,6 +15,7 @@ b = load_core(sel)
 if b is None:
     st.stop()
 status_banner(b)
+page_assistant("live", b)
 
 df, A, sig, sri = b["dataset"].df, list(sel.tickers), b["signals"], b["sri"]
 c1, c2 = st.columns([2, 1])

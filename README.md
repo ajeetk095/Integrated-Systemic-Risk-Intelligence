@@ -57,3 +57,9 @@ See `documentation/LIMITATIONS.md`.
 
 ## 15. Author & license
 Ajeet Kumar — MIT License. Academic basis: MScFE 692, WorldQuant University. Original notebook preserved (keys redacted) in `notebooks/`.
+
+## Interactivity (all pages)
+- **Sidebar controls:** data source, dates, asset group, funding series, notebook-faithful toggle, and a **Model parameters** panel (bounded sliders; every combination is computed and cached separately).
+- **Refresh** re-pulls data and recomputes; **Clear** drops cached results and page chats but keeps your settings; **Reset all settings** restores defaults.
+- **Executive Dashboard:** quick date ranges (1M–All), chart toggles (flags, crisis shading, range slider, timeline resolution) and a **Simulation** panel that re-runs the real model under an alternative parameter set and compares it with the baseline.
+- **Page assistant (💬 Ask about this page)** on every page except the Copilot page itself: explains what the page shows and how to read it. Uses the configured LLM when available, otherwise a rule-based answer from the page guide. It never alters results.

@@ -5,6 +5,7 @@ from src.models.model_diagnostics import adf_table, distribution_table, garch_re
 from src.services import model_service as ms
 from src.services.export_service import metadata_block, to_excel_bytes, to_pdf_bytes
 from src.visualization import charts as ch
+from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import load_core, page_setup, sidebar, status_banner
 
 page_setup("Model Diagnostics", "🔬")
@@ -14,6 +15,7 @@ b = load_core(sel)
 if b is None:
     st.stop()
 status_banner(b)
+page_assistant("diagnostics", b)
 df, A, p = b["dataset"].df, list(sel.tickers), b["params"]
 
 tabs = st.tabs(["Eight improvements", "Parameters & windows", "Data diagnostics", "GARCH residuals",

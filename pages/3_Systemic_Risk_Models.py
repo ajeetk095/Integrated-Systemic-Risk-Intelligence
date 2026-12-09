@@ -5,6 +5,7 @@ import streamlit as st
 from src.models.pca_risk import static_pca
 from src.services import model_service as ms
 from src.visualization import charts as ch
+from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import date_window_slider, fmt, load_core, page_setup, show_data, sidebar, status_banner
 
 page_setup("Systemic Risk Models", "🧮")
@@ -15,6 +16,7 @@ b = load_core(sel)
 if b is None:
     st.stop()
 status_banner(b)
+page_assistant("models", b)
 df, A, sri = b["dataset"].df, list(sel.tickers), b["sri"]
 
 tabs = st.tabs(["A · PCA Systemic Risk Indicator", "B · Quantile regression", "C · DCC-GARCH & funding stress",

@@ -5,6 +5,7 @@ import streamlit as st
 from src.analytics.scenario_engine import PRESETS, Shock, run_scenario
 from src.services.export_service import metadata_block, to_csv_bytes
 from src.visualization import charts as ch
+from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import fmt, load_core, page_setup, sidebar, status_banner
 
 page_setup("Scenario Analysis", "🧪")
@@ -17,6 +18,7 @@ b = load_core(sel)
 if b is None:
     st.stop()
 status_banner(b)
+page_assistant("scenario", b)
 p = b["params"]
 
 preset = st.selectbox("Preset", list(PRESETS))

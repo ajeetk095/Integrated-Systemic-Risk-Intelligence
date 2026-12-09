@@ -142,6 +142,18 @@ class ModelParams:
 
 
 DEFAULT_PARAMS = ModelParams()
+
+# User-adjustable parameters: name -> (label, min, max, step, help). Defaults come from ModelParams.
+# Used by the sidebar controls AND to validate overrides, so a hand-edited value can never leave these bounds.
+PARAM_SPECS = {
+    "ar_window": ("Absorption-ratio window (days)", 30, 120, 5, "Rolling window for the PCA absorption ratio."),
+    "z_window": ("Z-score window (days)", 126, 504, 21, "History used to standardise AR, credit speed and funding."),
+    "sri_threshold_q": ("SRI flag percentile", 0.80, 0.99, 0.01, "SRI is flagged above this rolling percentile."),
+    "corr_window": ("Correlation window (days)", 30, 120, 5, "Window for the average pairwise correlation."),
+    "funding_z_threshold": ("Funding-stress z threshold", 0.5, 2.5, 0.1, "Channel 3 fires above this composite z-score."),
+    "min_channels": ("Channels needed for a warning", 1, 3, 1, "Integrated warning when at least this many of 3 channels agree."),
+    "var_conf": ("VaR confidence", 0.95, 0.995, 0.005, "Confidence of the traditional-VaR benchmark."),
+}
 NOTEBOOK_PARAMS = ModelParams(faithful=True)
 
 RISK_LEVELS = ["Normal", "Elevated", "High", "Critical"]

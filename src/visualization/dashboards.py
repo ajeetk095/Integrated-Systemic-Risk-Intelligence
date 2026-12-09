@@ -8,16 +8,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-import pandas as pd
 import html
 
+import pandas as pd
 import streamlit as st
 
 from ..data.providers import DataStatus
 from ..services import model_service as ms
 from ..services.refresh_service import refresh_all
-from ..utils.config import (APP_NAME, APP_SHORT, APP_TAGLINE, ASSET_GROUPS, DISCLAIMER, FUNDING_CHOICES, NOTEBOOK_END,
-                            NOTEBOOK_START, RISK_COLORS)
+from ..utils.config import (APP_NAME, APP_SHORT, APP_TAGLINE, ASSET_GROUPS, DEFAULT_PARAMS, DISCLAIMER, FUNDING_CHOICES,
+                            NOTEBOOK_END, NOTEBOOK_START, PARAM_SPECS, RISK_COLORS)
 from ..utils.validation import ValidationError, validate_date_range
 
 CSS = """
@@ -27,7 +27,7 @@ html, body, [class*="css"], .stMarkdown, .stText { font-family: 'IBM Plex Sans',
 code, .mono { font-family: 'IBM Plex Mono', monospace !important; }
 .block-container { padding-top: 2.2rem; max-width: 1400px; }
 h1, h2, h3 { letter-spacing: -0.01em; }
-.sri-card { background:#111827; border:1px solid #1F2937; border-radius:10px; padding:14px 16px; height:100%; }
+.sri-card { background:#111827; border:1px solid #1F2937; border-radius:10px; padding:14px 16px; height:100%; min-height:118px; }
 .sri-card .lbl { color:#9CA3AF; font-size:0.78rem; text-transform:uppercase; letter-spacing:0.06em; }
 .sri-card .val { color:#E5E7EB; font-size:1.55rem; font-weight:600; font-family:'IBM Plex Mono', monospace; margin-top:2px; }
 .sri-card .sub { color:#9CA3AF; font-size:0.8rem; margin-top:2px; }
@@ -53,10 +53,16 @@ class Selection:
     end: str
     funding: str
     faithful: bool
+    overrides: tuple = ()   # ((param_name, value), ...) — only values that differ from the defaults
+
+    @property
+    def variant(self):
+        """What the model service receives as its 6th argument: a plain bool, or (faithful, overrides)."""
+        return (self.faithful, self.overrides) if self.overrides else self.faithful
 
     @property
     def args(self):
-        return (self.mode, self.tickers, self.start, self.end, self.funding, self.faithful)
+        return (self.mode, self.tickers, self.start, self.end, self.funding, self.variant)
 
     @property
     def data_args(self):
@@ -66,6 +72,27 @@ class Selection:
 def page_setup(title: str, icon: str = "📡") -> None:
     st.set_page_config(page_title=f"{title} · {APP_SHORT}", page_icon=icon, layout="wide", initial_sidebar_state="expanded")
     st.markdown(CSS, unsafe_allow_html=True)
+
+
+def clear_results() -> None:
+    """Drop cached model output and per-page transient state (chats, saved summaries), keep the user's selections."""
+    try:
+        st.cache_data.clear()
+    except Exception:  # noqa: BLE001
+        pass
+    ms.clear_memory_caches()
+    for k in list(st.session_state.keys()):
+        if k.startswith(("pa_", "chat", "crisis_summaries", "full_bundle_key", "pending_q")):
+            del st.session_state[k]
+    st.toast("Results, chats and saved outputs cleared.")
+
+
+def reset_all() -> None:
+    """Back to a clean first visit: all widgets and stored state return to their defaults."""
+    clear_results()
+    for k in list(st.session_state.keys()):
+        del st.session_state[k]
+    st.toast("All settings reset to defaults.")
 
 
 def _defaults():
@@ -108,14 +135,31 @@ def sidebar() -> Selection:
         faithful = st.toggle("Notebook-faithful mode", key="sel_faithful",
                              help="ON reproduces the notebook exactly, including its look-ahead issues (AUDIT F1–F3). "
                                   "OFF applies the documented corrections (recommended).")
-        if st.button("↻ Refresh data & recompute", width="stretch",
-                     help="Clears cached downloads and model results."):
+        overrides = []
+        with st.expander("⚙ Model parameters", expanded=False):
+            st.caption("Change a parameter and every page recomputes with it. Values equal to the defaults are not overrides.")
+            for name, (label, lo_, hi_, step, help_) in PARAM_SPECS.items():
+                default = getattr(DEFAULT_PARAMS, name)
+                is_int = isinstance(default, int)
+                v = st.slider(label, min_value=int(lo_) if is_int else float(lo_), max_value=int(hi_) if is_int else float(hi_),
+                              value=default, step=int(step) if is_int else float(step), key=f"par_{name}", help=help_)
+                if v != default:
+                    overrides.append((name, v))
+            if overrides:
+                st.info(f"{len(overrides)} parameter(s) differ from the defaults.")
+        b1, b2 = st.columns(2)
+        if b1.button("↻ Refresh", width="stretch", help="Clears cached downloads and model results, then recomputes."):
             n = refresh_all()
             st.toast(f"Caches cleared ({n} cached files). Reloading…")
             st.rerun()
+        b2.button("🧹 Clear", width="stretch", on_click=clear_results,
+                  help="Clears computed results, chat histories and saved page outputs (keeps your selections).")
+        st.button("↺ Reset all settings", width="stretch", on_click=reset_all,
+                  help="Restores every selection, parameter, display window and chat to the defaults.")
         st.divider()
         st.caption(DISCLAIMER)
-    return Selection(mode, tuple(ASSET_GROUPS[group]), str(start), str(end), FUNDING_CHOICES[funding_label], bool(faithful))
+    return Selection(mode, tuple(ASSET_GROUPS[group]), str(start), str(end), FUNDING_CHOICES[funding_label], bool(faithful),
+                     tuple(overrides))
 
 
 def load_core(sel: Selection) -> dict | None:
@@ -183,8 +227,23 @@ def fmt(x, f="{:.3f}", na="—"):
         return na
 
 
+QUICK_RANGES = {"1M": 30, "3M": 91, "6M": 182, "1Y": 365, "3Y": 3 * 365, "5Y": 5 * 365, "All": None}
+
+
 def date_window_slider(idx: pd.DatetimeIndex, key: str, default_years: int = 3) -> tuple[pd.Timestamp, pd.Timestamp]:
     lo, hi = idx.min().date(), idx.max().date()
-    d0 = max(lo, hi - timedelta(days=365 * default_years))
+    ss = st.session_state
+    default_label = {1: "1Y", 3: "3Y", 5: "5Y"}.get(default_years, "All" if default_years >= 15 else "3Y")
+
+    def _apply_quick():
+        days = QUICK_RANGES[ss[f"{key}_q"]]
+        ss[key] = (lo if days is None else max(lo, hi - timedelta(days=days)), hi)
+
+    st.radio("Quick range", list(QUICK_RANGES), index=list(QUICK_RANGES).index(default_label), horizontal=True,
+             key=f"{key}_q", on_change=_apply_quick, help="Jump to the last month / quarter / … of the data, or show everything.")
+    if key in ss:   # the data range can change (asset group, mode); never hand the slider a stale out-of-range value
+        a, b = ss[key]
+        ss[key] = (min(max(a, lo), hi), min(max(b, lo), hi))
+    d0 = lo if QUICK_RANGES[default_label] is None else max(lo, hi - timedelta(days=QUICK_RANGES[default_label]))
     v = st.slider("Display window", min_value=lo, max_value=hi, value=(d0, hi), key=key, format="YYYY-MM-DD")
     return pd.Timestamp(v[0]), pd.Timestamp(v[1])

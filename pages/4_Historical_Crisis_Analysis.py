@@ -6,6 +6,7 @@ from src.analytics.crisis_analysis import comparison_table, crisis_summary, cris
 from src.analytics.early_warning import extended_evaluation, lead_time_and_false_positive_analysis
 from src.utils.config import CRISIS_NOTES, STRESS_WINDOWS
 from src.visualization import charts as ch
+from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import fmt, load_core, page_setup, show_data, sidebar, status_banner
 
 page_setup("Historical Crisis Analysis", "🏛️")
@@ -15,6 +16,7 @@ b = load_core(sel)
 if b is None:
     st.stop()
 status_banner(b)
+page_assistant("crisis", b)
 df, A, sig, sri = b["dataset"].df, list(sel.tickers), b["signals"], b["sri"]
 p = b["params"]
 
