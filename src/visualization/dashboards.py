@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 import pandas as pd
+import html
+
 import streamlit as st
 
 from ..data.providers import DataStatus
@@ -106,7 +108,7 @@ def sidebar() -> Selection:
         faithful = st.toggle("Notebook-faithful mode", key="sel_faithful",
                              help="ON reproduces the notebook exactly, including its look-ahead issues (AUDIT F1–F3). "
                                   "OFF applies the documented corrections (recommended).")
-        if st.button("↻ Refresh data & recompute", use_container_width=True,
+        if st.button("↻ Refresh data & recompute", width="stretch",
                      help="Clears cached downloads and model results."):
             n = refresh_all()
             st.toast(f"Caches cleared ({n} cached files). Reloading…")
@@ -128,7 +130,7 @@ def load_core(sel: Selection) -> dict | None:
             return ms.core_results(*sel.args)
     except Exception as exc:  # noqa: BLE001
         st.markdown(f"<div class='banner warn'><b>Live data could not be loaded.</b> {type(exc).__name__}: "
-                    f"{str(exc)[:300]}</div>", unsafe_allow_html=True)
+                    f"{html.escape(str(exc)[:300])}</div>", unsafe_allow_html=True)
         st.info("No values have been substituted. You can retry with **Refresh data**, shorten the date range, choose the "
                 "TED series, or explicitly switch the sidebar to **Notebook reproduction (SIMULATED data)** to explore "
                 "the submitted results.")
@@ -167,7 +169,7 @@ def risk_pill(level: str) -> str:
 
 def show_data(df: pd.DataFrame, label: str = "Inspect underlying data", key: str | None = None) -> None:
     with st.expander(label):
-        st.dataframe(df, use_container_width=True, height=280)
+        st.dataframe(df, width="stretch", height=280)
         st.download_button("Download CSV", df.to_csv().encode(), file_name=f"{(key or 'data')}.csv", mime="text/csv",
                            key=f"dl_{key or label}")
 

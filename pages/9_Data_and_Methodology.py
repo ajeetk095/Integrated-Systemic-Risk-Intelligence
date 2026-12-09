@@ -16,12 +16,12 @@ with tabs[0]:
         status_banner(b)
         st.markdown("**Series used in this session (with provenance)**")
         meta = pd.DataFrame([m.to_dict() for m in b["dataset"].metas])
-        st.dataframe(meta, use_container_width=True, hide_index=True)
+        st.dataframe(meta, width="stretch", hide_index=True)
         st.markdown("**Column mapping applied:** " + " · ".join(b["dataset"].notes))
     st.markdown("**Catalogue of supported FRED series**")
-    st.dataframe(pd.DataFrame(FRED_SERIES).T, use_container_width=True)
+    st.dataframe(pd.DataFrame(FRED_SERIES).T, width="stretch")
     st.markdown("**Equity / ETF universe (Yahoo Finance, adjusted close)**")
-    st.dataframe(pd.Series(TICKER_NAMES, name="description"), use_container_width=True)
+    st.dataframe(pd.Series(TICKER_NAMES, name="description"), width="stretch")
     st.markdown("""
 **Status labels.** *Latest available* = freshly downloaded end-of-day data reaching the present · *Historical* = freshly
 downloaded, window ends in the past · *Cached* = served from cache (refresh in the sidebar) · *Simulated* = notebook synthetic
@@ -38,7 +38,7 @@ history. Live mode uses series with full daily history and the same economic rol
 
 with tabs[1]:
     if b is not None:
-        st.dataframe(b["dataset"].quality, use_container_width=True)
+        st.dataframe(b["dataset"].quality, width="stretch")
         for i in b["dataset"].return_issues:
             st.warning(i)
         m = metadata_block("Data quality report", f"{sel.start} to {sel.end}", list(b["dataset"].df.columns),

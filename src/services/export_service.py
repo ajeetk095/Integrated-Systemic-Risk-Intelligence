@@ -66,17 +66,17 @@ def to_pdf_bytes(title: str, meta: pd.DataFrame, tables: dict[str, pd.DataFrame]
     pdf.set_auto_page_break(True, 15)
     pdf.add_page()
     pdf.set_font("Helvetica", "B", 15)
-    pdf.multi_cell(0, 8, _latin(title))
+    pdf.multi_cell(0, 8, _latin(title), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 8.5)
     for _, r in meta.iterrows():
-        pdf.multi_cell(0, 4.6, _latin(f"{r['field']}: {r['value']}"))
+        pdf.multi_cell(0, 4.6, _latin(f"{r['field']}: {r['value']}"), new_x="LMARGIN", new_y="NEXT")
     for n in notes or []:
         pdf.ln(1)
-        pdf.multi_cell(0, 4.6, _latin(n))
+        pdf.multi_cell(0, 4.6, _latin(n), new_x="LMARGIN", new_y="NEXT")
     for name, df in tables.items():
         pdf.ln(3)
         pdf.set_font("Helvetica", "B", 11)
-        pdf.multi_cell(0, 6, _latin(name))
+        pdf.multi_cell(0, 6, _latin(name), new_x="LMARGIN", new_y="NEXT")
         pdf.set_font("Helvetica", "", 7.5)
         d = df.copy().reset_index()
         d = d.iloc[:60, :8]

@@ -9,7 +9,6 @@ synthetic run said otherwise.
 from __future__ import annotations
 
 import numpy as np
-import pandas as pd
 
 DEMONSTRATED, PARTIAL, NOT_DEM, INCONCLUSIVE = "Demonstrated", "Partially demonstrated", "Not demonstrated", "Inconclusive"
 

@@ -84,7 +84,12 @@ def test_credit_block_and_no_lookahead():
 def test_quality_and_return_validation(sim):
     q = quality_report(sim.df)
     assert len(q) == sim.df.shape[1]
-    assert validate_return_matrix(sim.df[sim.asset_cols]) == [] or isinstance(validate_return_matrix(sim.df[sim.asset_cols]), list)
+    issues = validate_return_matrix(sim.df[sim.asset_cols])
+    assert isinstance(issues, list)
+    bad = sim.df[sim.asset_cols].copy()
+    bad.iloc[10, 0] = float("nan")
+    bad.iloc[20, 1] = 5.0   # a +500% daily log return is implausible and must be reported
+    assert len(validate_return_matrix(bad)) > len(issues)
 
 
 def test_simulated_dataset_is_labelled(sim):

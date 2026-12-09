@@ -62,7 +62,7 @@ with right:
                     unsafe_allow_html=True)
         website = st.text_input("Website", key="hp_website", label_visibility="collapsed")
         consent = st.checkbox("I agree that my name and email are used only to reply to this message.")
-        submitted = st.form_submit_button("Send message", use_container_width=True, disabled=not configured)
+        submitted = st.form_submit_button("Send message", width="stretch", disabled=not configured)
     if submitted:
         if not consent:
             st.error("Please tick the consent box so I can reply to you.")

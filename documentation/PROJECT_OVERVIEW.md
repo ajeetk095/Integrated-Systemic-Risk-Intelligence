@@ -11,7 +11,7 @@ concentration, credit deterioration and funding stress warn earlier and more rel
 | Analytics | `src/analytics` | Early-warning system, crisis analysis, cascade (Granger), scenarios, eight-improvement assessment |
 | AI | `src/ai` | Grounded copilot (OpenAI-compatible API) with rule-based fallback |
 | Services | `src/services` | Cached orchestration, exports (CSV/Excel/PDF), refresh, contact mail |
-| UI | `app.py`, `pages/` | 11 pages |
+| UI | `app.py`, `pages/` | 12 pages + home |
 
 Two modes: **Live** (Yahoo Finance + FRED) and **Notebook reproduction** (SIMULATED data, clearly labelled).
 The original notebook is preserved in `notebooks/` with API keys redacted.

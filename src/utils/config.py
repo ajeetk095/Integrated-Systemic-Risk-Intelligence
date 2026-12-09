@@ -167,10 +167,18 @@ def get_secret(name: str, default: str | None = None) -> str | None:
         flat = _flatten_secrets(st.secrets)
         # File-only aliases (generic names such as user/password/host). They are never looked up in the
         # environment, where e.g. USER or HOST mean something else.
-        for n in (name, *SECRET_ALIASES.get(name, ()), *SECRET_FILE_ALIASES.get(name, ())):
+        for n in (name, *SECRET_ALIASES.get(name, ())):
             v = flat.get(n.lower())
             if v is not None and str(v).strip():
                 return str(v).strip()
+        # Generic names (user/password/host/...) are only trusted inside a mail-like [section], so an unrelated
+        # [database] password can never be mistaken for the SMTP password.
+        for sect in MAIL_SECTIONS:
+            table = _section(st.secrets, sect)
+            for n in SECRET_FILE_ALIASES.get(name, ()):
+                v = table.get(n.lower()) if table else None
+                if v is not None and str(v).strip():
+                    return str(v).strip()
     except Exception:
         pass
     return default
@@ -194,6 +202,19 @@ SECRET_FILE_ALIASES = {
     "SMTP_PORT": ("port",),
     "CONTACT_RECIPIENT": ("to_address", "to", "recipient"),
 }
+
+
+MAIL_SECTIONS = ("smtp", "email", "mail", "contact")
+
+
+def _section(secrets, wanted: str) -> dict:
+    try:
+        for k, v in secrets.items():
+            if str(k).lower() == wanted and hasattr(v, "items"):
+                return {str(kk).lower(): vv for kk, vv in v.items()}
+    except Exception:  # noqa: BLE001
+        pass
+    return {}
 
 
 def _flatten_secrets(secrets, _depth: int = 0) -> dict:

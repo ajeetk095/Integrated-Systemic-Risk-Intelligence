@@ -26,7 +26,7 @@ with tabs[0]:
     ks = xp.key_status()
     st.dataframe(pd.DataFrame({"Provider": list(ks), "Secret name": [xp.KEYS[k] for k in ks],
                                "Status": ["🟢 configured" if v else "⚪ not configured" for v in ks.values()]}),
-                 hide_index=True, use_container_width=True)
+                 hide_index=True, width="stretch")
     st.markdown("Add missing keys under **Streamlit Cloud → App settings → Secrets** (or `.streamlit/secrets.toml` locally). "
                 "“Configured” only means a value exists — validity and plan access are only known when you fetch.")
     if st.button("Test configured connections (one small request each)"):
@@ -46,7 +46,7 @@ with tabs[0]:
                 rows.append((name, "✅ OK", f"last observation: {last}"))
             except ProviderError as exc:
                 rows.append((name, "❌ failed", str(exc)[:200]))
-        st.dataframe(pd.DataFrame(rows, columns=["Provider", "Result", "Detail"]), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(rows, columns=["Provider", "Result", "Detail"]), hide_index=True, width="stretch")
 
 with tabs[1]:
     c1, c2 = st.columns(2)
@@ -68,8 +68,8 @@ with tabs[1]:
                     st.warning(f"{s}: {exc}")
             if got:
                 df = pd.concat([r.data for r in got.values()], axis=1)
-                st.plotly_chart(ch.lines(df, "EIA daily spot prices", "USD per barrel", crises=False), use_container_width=True)
-                st.dataframe(_meta_table(got.values()), hide_index=True, use_container_width=True)
+                st.plotly_chart(ch.lines(df, "EIA daily spot prices", "USD per barrel", crises=False), width="stretch")
+                st.dataframe(_meta_table(got.values()), hide_index=True, width="stretch")
                 show_data(df, key="eia_spot")
     st.divider()
     st.subheader("OilPriceAPI")
@@ -82,7 +82,7 @@ with tabs[1]:
         if codes and b1.button("Fetch latest quotes"):
             try:
                 q = xp.fetch_oilprice_latest(codes)
-                st.dataframe(q, hide_index=True, use_container_width=True)
+                st.dataframe(q, hide_index=True, width="stretch")
                 if (q["data_status"] != "current").any():
                     st.warning("At least one quote is flagged by the provider as not 'current' — treat it as stale.")
             except ProviderError as exc:
@@ -96,8 +96,8 @@ with tabs[1]:
                     st.warning(f"{c}: {exc}")
             if got:
                 df = pd.concat([r.data for r in got.values()], axis=1)
-                st.plotly_chart(ch.lines(df, "OilPriceAPI daily prices", "USD", crises=False), use_container_width=True)
-                st.dataframe(_meta_table(got.values()), hide_index=True, use_container_width=True)
+                st.plotly_chart(ch.lines(df, "OilPriceAPI daily prices", "USD", crises=False), width="stretch")
+                st.dataframe(_meta_table(got.values()), hide_index=True, width="stretch")
                 show_data(df, key="opa_hist")
 
 with tabs[2]:
@@ -129,16 +129,16 @@ with tabs[2]:
                 st.warning(f"{n}: {str(exc)[:220]}")
         if series:
             df = pd.concat(series.values(), axis=1)
-            st.plotly_chart(ch.lines(df, f"{sym} close by provider", "USD", crises=False), use_container_width=True)
+            st.plotly_chart(ch.lines(df, f"{sym} close by provider", "USD", crises=False), width="stretch")
             if len(series) > 1:
                 common = df.dropna()
                 if len(common) > 5:
                     base = common.iloc[:, 0]
                     diff = common.sub(base, axis=0).div(base, axis=0).abs().max().mul(100).round(3)
                     st.markdown(f"**Max absolute difference vs {common.columns[0]} on {len(common)} common days (%)**")
-                    st.dataframe(diff.to_frame("max |diff| %"), use_container_width=True)
+                    st.dataframe(diff.to_frame("max |diff| %"), width="stretch")
                 else:
                     st.info("Fewer than 6 overlapping days — cannot compare.")
             st.dataframe(pd.DataFrame(metas)[["source", "identifier", "status", "first_obs", "last_obs", "n_obs", "retrieved_at"]],
-                         hide_index=True, use_container_width=True)
+                         hide_index=True, width="stretch")
             show_data(df, key="crosscheck")

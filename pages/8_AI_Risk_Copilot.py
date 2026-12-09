@@ -48,7 +48,7 @@ examples = ["What does the current systemic risk indicator mean?", "Which indica
 st.markdown("**Try a question:**")
 ec = st.columns(3)
 for i, q in enumerate(examples):
-    if ec[i % 3].button(q, key=f"ex{i}", use_container_width=True):
+    if ec[i % 3].button(q, key=f"ex{i}", width="stretch"):
         st.session_state["pending_q"] = q
 
 st.session_state.setdefault("chat", [])

@@ -10,7 +10,7 @@ from src.visualization.dashboards import card, page_setup, sidebar
 page_setup("Home", "📡")
 sel = sidebar()
 
-st.markdown(f"<div class='small-muted'>MScFE 692 · Capstone Review · Group Work Project 1</div>", unsafe_allow_html=True)
+st.markdown("<div class='small-muted'>MScFE 692 · Capstone Review · Group Work Project 1</div>", unsafe_allow_html=True)
 st.title(f"{APP_SHORT} — {APP_NAME}")
 st.markdown(f"#### {APP_TAGLINE}")
 st.write(

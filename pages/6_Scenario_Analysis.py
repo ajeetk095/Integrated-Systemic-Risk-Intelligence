@@ -54,13 +54,13 @@ ch_tab = pd.DataFrame({
                        f"credit z {sh['credit_signal_z']:.2f} (>{p.channel2_credit_z}), corr z {sh['corr_z']:.2f} (>{p.channel2_corr_z})",
                        f"composite z {sh['funding_composite_z']:.2f} (>{p.funding_z_threshold})"],
     "Active": [sh["channel_1"], sh["channel_2"], sh["channel_3"]]})
-st.dataframe(ch_tab, hide_index=True, use_container_width=True)
+st.dataframe(ch_tab, hide_index=True, width="stretch")
 
 fig = go.Figure()
 labels = ["SRI", "AR × 10", "Avg corr × 10", "VaR99 (%)"]
 fig.add_bar(x=labels, y=[bs["SRI"], bs["AR"] * 10, bs["avg_corr"] * 10, bs["VaR99_1d_eqw"] * 100], name="Current", marker_color=ch.ACCENT)
 fig.add_bar(x=labels, y=[sh["SRI"], sh["AR"] * 10, sh["avg_corr"] * 10, sh["VaR99_1d_eqw"] * 100], name="Scenario", marker_color=ch.BAD)
-st.plotly_chart(ch.style(fig, "Current vs scenario", "Scaled for display (AR and correlation ×10)", 360), use_container_width=True)
+st.plotly_chart(ch.style(fig, "Current vs scenario", "Scaled for display (AR and correlation ×10)", 360), width="stretch")
 
 st.markdown("**Scenario methodology & assumptions**")
 for a in res["assumptions"]:

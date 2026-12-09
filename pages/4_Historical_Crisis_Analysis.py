@@ -1,5 +1,4 @@
 import pandas as pd
-import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
@@ -38,17 +37,17 @@ if not available:
 
 # ---------------- overview
 st.subheader("Integrated vs traditional: all crises")
-st.plotly_chart(ch.lead_time_chart(b["evaluation"], b["lead_table"]), use_container_width=True)
+st.plotly_chart(ch.lead_time_chart(b["evaluation"], b["lead_table"]), width="stretch")
 c = st.columns([1, 1.4])
 c[0].markdown("**Lead times (trading days, notebook definition)**")
-c[0].dataframe(b["lead_table"], use_container_width=True)
+c[0].dataframe(b["lead_table"], width="stretch")
 c[0].markdown("**False-positive rate**")
-c[0].dataframe(b["fpr"].to_frame(), use_container_width=True)
+c[0].dataframe(b["fpr"].to_frame(), width="stretch")
 c[1].markdown("**Extended evaluation — every channel on the same design**")
 ev = b["evaluation"]
 c[1].dataframe(ev[["hits", "missed", "true_positive_rate", "mean_lead_days", "flag_rate", "fpr_notebook_def",
                    "share_false_episodes", "mean_episode_length_days", "switches_per_year"]].style.format(precision=3),
-               use_container_width=True)
+               width="stretch")
 st.caption("With three events, hit rates and lead times are descriptive only — they carry no statistical significance. "
            "An isolated early flag counts as a 'lead'; check signal persistence (episode length, pre-window flag share).")
 
@@ -59,10 +58,10 @@ with st.expander("Sensitivity of the comparison to the evaluation settings"):
     la = cc[2].slider("Forward horizon (days)", 5, 60, p.drawdown_lookahead, 5)
     lt2, fpr2 = lead_time_and_false_positive_analysis(sig, b["windows"], dd, la, lb)
     ev2 = extended_evaluation(sig, b["windows"], lb, dd, la)
-    st.dataframe(lt2, use_container_width=True)
+    st.dataframe(lt2, width="stretch")
     st.write("False-positive rate:", {k: round(v, 3) for k, v in fpr2.items()})
     st.dataframe(ev2.loc[["integrated_flag", "traditional_VaR_flag"], ["hits", "mean_lead_days", "fpr_notebook_def",
-                                                                          "share_false_episodes"]], use_container_width=True)
+                                                                          "share_false_episodes"]], width="stretch")
 
 # ---------------- per-crisis
 st.subheader("Crisis deep-dive")
@@ -106,13 +105,13 @@ for r in range(1, 5):
 fig.update_yaxes(tickvals=[5, 4, 3, 2, 1], ticktext=["Integrated", "VaR", "Ch1", "Ch2", "Ch3"], row=4, col=1)
 fig.update_annotations(font=dict(size=11, color=ch.MUTED))
 st.plotly_chart(ch.style(fig, f"{name}: signal timeline", f"{w0.date()} → {w1.date()} · shaded = stress window", 820),
-                use_container_width=True)
+                width="stretch")
 
 st.markdown("**First warning dates in the pre-window**")
-st.dataframe(pd.DataFrame({"first_flag": summ["first_flag_dates"], "lead_days": summ["lead_days"]}), use_container_width=True)
+st.dataframe(pd.DataFrame({"first_flag": summ["first_flag_dates"], "lead_days": summ["lead_days"]}), width="stretch")
 show_data(sub, key=f"crisis_{name}")
 
 st.subheader("Crisis comparison")
 all_s = [crisis_summary(df, A, sig, sri, n, p.lead_lookback) for n in available]
-st.dataframe(comparison_table(all_s), use_container_width=True)
+st.dataframe(comparison_table(all_s), width="stretch")
 st.session_state["crisis_summaries"] = all_s

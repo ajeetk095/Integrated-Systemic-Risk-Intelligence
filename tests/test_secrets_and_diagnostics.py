@@ -93,3 +93,23 @@ def test_user_style_nested_toml_with_real_streamlit_secrets(tmp_path):
                          capture_output=True, text=True).stdout.split()
     assert out == ["smtp", "me@gmail.com", "smtp.gmail.com", "465", "abcdefghijklmnop", "owner@example.com",
                    "fred-fake", "sk-or-fake", "poly-fake"], out
+
+
+def test_unrelated_section_credentials_are_never_used_for_smtp(tmp_path):
+    import os, pathlib, subprocess, sys, textwrap
+    (tmp_path / ".streamlit").mkdir()
+    (tmp_path / ".streamlit" / "secrets.toml").write_text(textwrap.dedent('''
+        [database]
+        user = "dbadmin"
+        password = "DB-PASSWORD"
+        host = "db.internal"
+        [smtp]
+        user = "me@gmail.com"
+        password = "mail-password"
+    '''))
+    root = str(pathlib.Path(__file__).resolve().parents[1])
+    code = ("import streamlit as st; st.secrets.items(); from src.services import contact_service as cs;"
+            "s=cs._smtp_settings(); print(s['user'], s['password'], s['host'])")
+    out = subprocess.run([sys.executable, "-c", code], cwd=tmp_path, env={**os.environ, "PYTHONPATH": root},
+                         capture_output=True, text=True).stdout.split()
+    assert out == ["me@gmail.com", "mail-password", "smtp.gmail.com"], out

@@ -81,13 +81,13 @@ with right:
 g = st.columns(5)
 for col, (k, lab) in zip(g, [("SRI_pct", "Systemic risk"), ("credit_pct", "Credit"), ("funding_pct", "Funding"),
                              ("volatility_pct", "Volatility"), ("correlation_pct", "Correlation")]):
-    col.plotly_chart(ch.gauge(last[k], lab), use_container_width=True, config={"displayModeBar": False})
+    col.plotly_chart(ch.gauge(last[k], lab), width="stretch", config={"displayModeBar": False})
 
 # ---------------- history
 st.subheader("Historical risk trend")
 lo, hi = date_window_slider(ind.index, "exec_win", default_years=50)
-st.plotly_chart(ch.sri_chart(b["sri"].loc[lo:hi]), use_container_width=True)
-st.plotly_chart(ch.risk_timeline(ind.loc[lo:hi]), use_container_width=True)
+st.plotly_chart(ch.sri_chart(b["sri"].loc[lo:hi]), width="stretch")
+st.plotly_chart(ch.risk_timeline(ind.loc[lo:hi]), width="stretch")
 
 contrib = b["sri"].loc[lo:hi, ["contrib_correlation", "contrib_credit_amplification"]].dropna()
 fig = go.Figure()
@@ -96,11 +96,11 @@ fig.add_scatter(x=contrib.index, y=contrib["contrib_correlation"], name="Correla
 fig.add_scatter(x=contrib.index, y=contrib["contrib_credit_amplification"], name="Credit amplification z(AR)·cw⁺",
                 stackgroup="one", line=dict(width=0.5, color=ch.WARN))
 st.plotly_chart(ch.style(fig, "SRI attribution: correlation vs credit amplification",
-                         "Exact additive split of SRI = z(AR) + z(AR)·max(z(cw),0)", 340, "SRI units"), use_container_width=True)
+                         "Exact additive split of SRI = z(AR) + z(AR)·max(z(cw),0)", 340, "SRI units"), width="stretch")
 show_data(ind.loc[lo:hi], key="executive_indicators")
 
 # ---------------- latest observation timestamps
 st.subheader("Latest data observations")
 meta = pd.DataFrame([m.to_dict() for m in b["dataset"].metas])
 if len(meta):
-    st.dataframe(meta[["identifier", "name", "source", "status", "last_obs", "retrieved_at"]], use_container_width=True, hide_index=True)
+    st.dataframe(meta[["identifier", "name", "source", "status", "last_obs", "retrieved_at"]], width="stretch", hide_index=True)

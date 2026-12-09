@@ -1,7 +1,6 @@
 import numpy as np
-import pandas as pd
 
-from src.models.quantile_regression import (avg_pairwise_correlation, build_regression_data, fit_quantile_models,
+from src.models.quantile_regression import (avg_pairwise_correlation, fit_quantile_models,
                                             incremental_value_test, pinball_loss)
 
 

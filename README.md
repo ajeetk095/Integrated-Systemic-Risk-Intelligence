@@ -38,7 +38,7 @@ See `documentation/RESEARCH_METHODOLOGY.md`, `MODEL_DOCUMENTATION.md`.
 See `documentation/VALIDATION_REPORT.md` (audit findings F1–F6, benchmark, eight verdicts).
 
 ## 9. Testing
-`PYTHONPATH=. pytest -q` — 45 unit + 14 page tests; providers mocked. See `TESTING_REPORT.md` for what is *not* tested.
+`PYTHONPATH=. pytest -q` — unit, page-render and click-through tests; providers mocked. See `TESTING_REPORT.md` for what is *not* tested.
 
 ## 10. AI Copilot
 OpenAI-compatible API (OpenRouter default); rule-based fallback without a key. See `AI_ARCHITECTURE.md`.

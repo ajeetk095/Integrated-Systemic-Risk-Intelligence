@@ -34,7 +34,7 @@ with tabs[0]:
 
 with tabs[1]:
     st.markdown("**Model parameters in use**")
-    st.dataframe(pd.Series({k: str(v) for k, v in p.__dict__.items() if k != "extra"}, name="value"), use_container_width=True)
+    st.dataframe(pd.Series({k: str(v) for k, v in p.__dict__.items() if k != "extra"}, name="value"), width="stretch")
     st.markdown(f"**Estimation sample:** {df.index.min().date()} → {df.index.max().date()} · {len(df):,} trading days · "
                 f"assets: {', '.join(A)}")
     st.markdown("**Windows:** AR & correlation 60 d · z-scores 252 d (min 84/100) · SRI threshold 252 d · VaR 250 d · "
@@ -44,11 +44,11 @@ with tabs[2]:
     st.markdown("**Stationarity (ADF)** — returns should be stationary; spread *levels* typically are not, which is why "
                 "the models use z-scores and changes.")
     st.dataframe(adf_table(df[A + ["credit_spread", "quality_spread", "funding_spread"]]).style.format(precision=4),
-                 use_container_width=True)
+                 width="stretch")
     st.markdown("**Return distributions** — fat tails (excess kurtosis) motivate quantile and tail-based methods.")
-    st.dataframe(distribution_table(df[A]).style.format(precision=4), use_container_width=True)
+    st.dataframe(distribution_table(df[A]).style.format(precision=4), width="stretch")
     st.markdown("**Data quality report**")
-    st.dataframe(b["dataset"].quality, use_container_width=True)
+    st.dataframe(b["dataset"].quality, width="stretch")
     for i in b["dataset"].return_issues:
         st.warning(i)
 
@@ -57,8 +57,8 @@ with tabs[3]:
         g = ms.garch_results(*sel.args)
     st.markdown("If GARCH(1,1) captures volatility clustering, squared standardized residuals should show **no remaining "
                 "autocorrelation** (high Ljung-Box/ARCH-LM p-values). Kurtosis > 3 means Gaussian innovations understate tails.")
-    st.dataframe(garch_residual_tests(g["std_resid"]).style.format(precision=4), use_container_width=True)
-    st.dataframe(g["params"].style.format(precision=4), use_container_width=True)
+    st.dataframe(garch_residual_tests(g["std_resid"]).style.format(precision=4), width="stretch")
+    st.dataframe(g["params"].style.format(precision=4), width="stretch")
 
 with tabs[4]:
     with st.spinner("Backtesting VaR…"):
@@ -68,18 +68,18 @@ with tabs[4]:
                 "system targets. Both VaRs here are lagged one day (point-in-time).")
     show = v["table"][["n", "breaches", "expected", "breach_rate", "LR_pof", "p_value", "pi0", "pi1", "LR_ind",
                        "p_value_ind", "LR_cc", "p_value_cc", "basel_zone_last_250"]]
-    st.dataframe(show, use_container_width=True)
+    st.dataframe(show, width="stretch")
     plot = pd.DataFrame({"Equal-weight return": v["mkt"], "−Historical VaR 99%": -v["var_hist"], "−Gaussian VaR 99%": -v["var_param"]})
-    st.plotly_chart(ch.lines(plot.dropna(), "Returns vs VaR thresholds", "Daily log return"), use_container_width=True)
+    st.plotly_chart(ch.lines(plot.dropna(), "Returns vs VaR thresholds", "Daily log return"), width="stretch")
 
 with tabs[5]:
     with st.spinner("HAR-RV…"):
         h = ms.har_results(*sel.args)
-    st.dataframe(h["metrics"].style.format({"RMSE": "{:.3e}", "QLIKE": "{:.4f}"}), use_container_width=True, hide_index=True)
+    st.dataframe(h["metrics"].style.format({"RMSE": "{:.3e}", "QLIKE": "{:.4f}"}), width="stretch", hide_index=True)
     st.markdown("**Ljung-Box on HAR residuals**")
-    st.dataframe(h["ljung_box"], use_container_width=True)
+    st.dataframe(h["ljung_box"], width="stretch")
     err = (h["oos"]["RV"] - h["oos"]["HAR_forecast_floored"]).to_frame("Forecast error (RV − forecast)")
-    st.plotly_chart(ch.lines(err, "HAR-RV out-of-sample forecast errors", "Variance units"), use_container_width=True)
+    st.plotly_chart(ch.lines(err, "HAR-RV out-of-sample forecast errors", "Variance units"), width="stretch")
 
 with tabs[6]:
     st.markdown("Export the diagnostics and evaluation with full metadata (timestamp, period, sources, methodology, limitations).")

@@ -30,6 +30,7 @@ from ..models.pca_risk import eigen_spectrum
 from ..models.systemic_risk import sensitivity_grid, systemic_risk_indicator
 from ..utils.config import DEFAULT_PARAMS, STRESS_WINDOWS, ModelParams
 from ..utils.logging_config import get_logger
+from ..utils.validation import validate_tickers
 
 log = get_logger(__name__)
 
@@ -67,6 +68,7 @@ def load_dataset(mode: str, tickers: tuple, start: str, end: str, funding: str =
 @_cache(max_entries=8)
 def core_results(mode: str, tickers: tuple, start: str, end: str, funding: str, faithful: bool) -> dict:
     """SRI, average correlation, integrated signals, evaluation — the backbone of every page (~2–4 s)."""
+    validate_tickers(list(tickers))
     ds = load_dataset(mode, tickers, start, end, funding)
     p = params_for(faithful)
     df, A = ds.df, list(tickers)

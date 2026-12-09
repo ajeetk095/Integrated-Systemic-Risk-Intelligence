@@ -31,9 +31,9 @@ with tabs[0]:
     c[1].metric("AR z-score", fmt(last["AR_z"], "{:+.2f}"))
     c[2].metric("Credit widening z", fmt(last["credit_widening_z"], "{:+.2f}"))
     c[3].metric("SRI flag rate (full sample)", f"{sri['SRI_flag'].mean():.1%}")
-    st.plotly_chart(ch.sri_chart(sri), use_container_width=True)
+    st.plotly_chart(ch.sri_chart(sri), width="stretch")
     st.plotly_chart(ch.stacked_panels(sri[["AR", "AR_z", "credit_widening_z"]].dropna(), "SRI inputs",
-                                      {"AR": "share", "AR_z": "z", "credit_widening_z": "z"}, 560), use_container_width=True)
+                                      {"AR": "share", "AR_z": "z", "credit_widening_z": "z"}, 560), width="stretch")
     st.markdown("**Static PCA for a chosen period** (eigenvalue structure and loadings)")
     lo, hi = date_window_slider(df.index, "pca_win", default_years=1)
     sub = df[A].loc[lo:hi]
@@ -41,15 +41,15 @@ with tabs[0]:
         p = static_pca(sub)
         cc = st.columns(2)
         cc[0].plotly_chart(ch.bar(p["explained"], "Explained variance by component", "Share of variance",
-                                  f"{lo.date()} → {hi.date()}"), use_container_width=True)
+                                  f"{lo.date()} → {hi.date()}"), width="stretch")
         cc[1].plotly_chart(ch.heatmap(p["loadings"].iloc[:, :3], "Loadings on PC1–PC3", "Eigenvector weights", -1, 1, 380),
-                           use_container_width=True)
+                           width="stretch")
     st.markdown("**Sensitivity analysis (Extension)** — robustness of the SRI to window, component share and threshold. "
                 "Used to check stability, not to pick the best-looking parameters.")
     if st.button("Run sensitivity grid (27 configurations, ~20–40 s)"):
         with st.spinner("Recomputing SRI across parameter grid…"):
             grid = ms.sensitivity_results(*sel.args)
-        st.dataframe(grid.style.format({"flag_rate": "{:.1%}", "corr_with_baseline_SRI": "{:.3f}"}), use_container_width=True)
+        st.dataframe(grid.style.format({"flag_rate": "{:.1%}", "corr_with_baseline_SRI": "{:.3f}"}), width="stretch")
     show_data(sri.dropna(subset=["SRI"]), key="sri")
 
 # ------------------------------------------------------------------ B
@@ -60,18 +60,18 @@ with tabs[1]:
     with st.spinner("Estimating quantile regressions…"):
         q = ms.quantile_results(*sel.args)
     st.markdown("**Coefficients (Notebook)**")
-    st.dataframe(q["table"].style.format("{:.4g}"), use_container_width=True)
+    st.dataframe(q["table"].style.format("{:.4g}"), width="stretch")
     st.caption("p-values use iid quantile-regression standard errors; overlapping 10-day targets induce serial correlation, "
                "so they are optimistic.")
     st.markdown("**Out-of-sample incremental value of correlation (Notebook)** — time-ordered 70/30 split, pinball loss")
-    st.dataframe(q["incremental"].style.format(precision=4), use_container_width=True)
+    st.dataframe(q["incremental"].style.format(precision=4), width="stretch")
     st.markdown("**Coverage by funding regime (Extension)** — share of actual losses above the predicted quantile; should ≈ 1−τ")
-    st.dataframe(q["coverage"].style.format(precision=3), use_container_width=True)
+    st.dataframe(q["coverage"].style.format(precision=3), width="stretch")
     st.markdown("**Normal vs stressed estimation at τ = 0.95 (Extension)**")
-    st.dataframe(q["regime_split"], use_container_width=True)
-    st.plotly_chart(ch.scatter_actual_pred(q["predictions"]), use_container_width=True)
+    st.dataframe(q["regime_split"], width="stretch")
+    st.plotly_chart(ch.scatter_actual_pred(q["predictions"]), width="stretch")
     st.plotly_chart(ch.lines(q["resid95"].to_frame("Residual (τ=0.95)"), "Residuals at τ = 0.95", "Percentage points"),
-                    use_container_width=True)
+                    width="stretch")
     show_data(q["predictions"], key="quantile_predictions")
 
 # ------------------------------------------------------------------ C
@@ -82,10 +82,10 @@ with tabs[2]:
     with st.spinner("Estimating GARCH(1,1) for each asset…"):
         g = ms.garch_results(*sel.args)
     st.markdown("**GARCH(1,1) parameters**")
-    st.dataframe(g["params"].style.format(precision=4), use_container_width=True)
+    st.dataframe(g["params"].style.format(precision=4), width="stretch")
     c = st.columns([1.2, 1])
     c[0].markdown("**Regime-conditioned comparison (Notebook)**")
-    c[0].dataframe(g["comparison"].style.format(precision=4), use_container_width=True)
+    c[0].dataframe(g["comparison"].style.format(precision=4), width="stretch")
     t = g["regime_test"]
     c[1].metric("Stress − normal avg correlation", fmt(t["diff_stress_minus_normal"], "{:+.3f}"),
                 help="Moving-block bootstrap (block 20, 500 reps) — Extension")
@@ -98,13 +98,13 @@ with tabs[2]:
     fig.add_scatter(x=reg.index, y=reg * ewma.max(), name="Funding-stress regime", fill="tozeroy",
                     line=dict(width=0), fillcolor="rgba(245,184,65,0.15)")
     st.plotly_chart(ch.style(fig, "Dynamic correlation and funding-stress regime", "Shaded = regime 1", 400, "Correlation"),
-                    use_container_width=True)
+                    width="stretch")
     st.plotly_chart(ch.lines(g["cond_vol"] * (252 ** 0.5), "GARCH conditional volatility (annualized)", "Annualized volatility"),
-                    use_container_width=True)
+                    width="stretch")
     idx = st.select_slider("Dynamic correlation matrix as of", options=list(range(len(g["ewma"]["dates"]))),
                            value=len(g["ewma"]["dates"]) - 1, format_func=lambda i: str(g["ewma"]["dates"][i].date()))
     R = pd.DataFrame(g["ewma"]["corr_matrices"][idx], index=g["assets"], columns=g["assets"])
-    st.plotly_chart(ch.heatmap(R, "EWMA-DCC correlation matrix", str(g["ewma"]["dates"][idx].date())), use_container_width=True)
+    st.plotly_chart(ch.heatmap(R, "EWMA-DCC correlation matrix", str(g["ewma"]["dates"][idx].date())), width="stretch")
 
     st.markdown("---\n**Extension: genuine DCC(1,1) and funding-regime DCC (QMLE)**  \n"
                 "Qₜ = (1−aₛ−bₛ)Q̄ + aₛ zₜ₋₁zₜ₋₁′ + bₛ Qₜ₋₁, with s = observed funding regime at t−1. "
@@ -123,7 +123,7 @@ with tabs[2]:
                    "Nelder–Mead; convergence flags: " f"{d['dcc']['converged']}, {d['regime_dcc']['converged']}.")
         comp = pd.DataFrame({"DCC(1,1)": d["dcc"]["avg_corr"], "Funding-regime DCC": d["regime_dcc"]["avg_corr"],
                              "EWMA (notebook)": ewma})
-        st.plotly_chart(ch.lines(comp, "Average correlation: DCC variants", "Correlation"), use_container_width=True)
+        st.plotly_chart(ch.lines(comp, "Average correlation: DCC variants", "Correlation"), width="stretch")
 
 # ------------------------------------------------------------------ HAR
 with tabs[3]:
@@ -136,12 +136,12 @@ with tabs[3]:
     c[0].metric("Persistence β_d+β_w+β_m", fmt(h["persistence"], "{:.4f}"))
     c[1].metric("R²", fmt(h["r2"], "{:.3f}"))
     c[2].metric("Observations", f"{h['n_obs']:,}")
-    st.dataframe(h["coef"].style.format(precision=4), use_container_width=True)
+    st.dataframe(h["coef"].style.format(precision=4), width="stretch")
     st.markdown("**Out-of-sample forecast accuracy (lower is better)**")
-    st.dataframe(h["metrics"].style.format({"RMSE": "{:.3e}", "QLIKE": "{:.4f}"}), use_container_width=True, hide_index=True)
+    st.dataframe(h["metrics"].style.format({"RMSE": "{:.3e}", "QLIKE": "{:.4f}"}), width="stretch", hide_index=True)
     o = h["oos"][["RV", "HAR_forecast_floored", "naive_RV_m"]].rename(columns={"HAR_forecast_floored": "HAR forecast"})
     st.plotly_chart(ch.lines(o ** 0.5 * (252 ** 0.5), "Realized vs forecast volatility (OOS, annualized √RV)", "Annualized volatility"),
-                    use_container_width=True)
+                    width="stretch")
     show_data(h["oos"], key="har_oos")
 
 # ------------------------------------------------------------------ Bootstrap
@@ -152,15 +152,15 @@ with tabs[4]:
     with st.spinner("Bootstrapping…"):
         bt = ms.bootstrap_results(*sel.args)
     if len(bt["table"]):
-        st.dataframe(bt["table"].style.format(precision=4), use_container_width=True)
+        st.dataframe(bt["table"].style.format(precision=4), width="stretch")
         st.plotly_chart(ch.ci_chart(bt["table"], "Pre-crisis correlation vs calm baseline", "95% block-bootstrap intervals"),
-                        use_container_width=True)
+                        width="stretch")
     else:
         st.info("No stress windows or calm baseline inside the selected period.")
     st.markdown("**Rolling uncertainty band (Extension)**")
     if st.button("Compute rolling bootstrap band (~10–30 s)"):
         with st.spinner("Rolling bootstrap…"):
             band = ms.bootstrap_band(*sel.data_args, step=20)
-        st.plotly_chart(ch.band_chart(band, "Average correlation with 95% bootstrap band"), use_container_width=True)
+        st.plotly_chart(ch.band_chart(band, "Average correlation with 95% bootstrap band"), width="stretch")
         st.caption(f"Median CI width {band['ci_high'].sub(band['ci_low']).median():.3f}: correlation shifts smaller than this "
                    "cannot be distinguished from estimation noise.")

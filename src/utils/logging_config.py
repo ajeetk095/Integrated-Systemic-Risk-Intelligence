@@ -20,9 +20,12 @@ def redact(text: str) -> str:
 
 class RedactingFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
-        record.msg = redact(str(record.msg))
-        if record.args:
-            record.args = tuple(redact(str(a)) for a in record.args)
+        # Format first (so %d/%s args keep their types), then mask credentials in the final text.
+        try:
+            text = record.getMessage()
+        except Exception:  # noqa: BLE001 - malformed log call; keep the raw template
+            text = str(record.msg)
+        record.msg, record.args = redact(text), None
         return True
 
 

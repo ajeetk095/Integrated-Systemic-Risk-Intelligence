@@ -1,6 +1,6 @@
 # Deployment (Streamlit Community Cloud)
 1. Push the repository to GitHub (check `git status` shows no `secrets.toml`).
-2. share.streamlit.io → **New app** → select repo, branch `main`, main file `app.py`; Python 3.11 (`runtime.txt`).
+2. share.streamlit.io → **New app** → select repo, branch `main`, main file `app.py`; choose **Python 3.11** under *Advanced settings* (Streamlit Community Cloud takes the Python version from that dropdown; `runtime.txt` is kept for other hosts).
 3. **Advanced settings → Secrets**: paste values following `.streamlit/secrets.toml.example`. All are optional.
    - Contact form needs `SMTP_*` + `CONTACT_RECIPIENT` (Gmail: use an App Password) **or** `FORMSPREE_ENDPOINT`.
    - Copilot LLM needs `LLM_API_KEY`.

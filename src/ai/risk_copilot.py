@@ -23,6 +23,17 @@ class CopilotAnswer:
     warning: str | None = None
 
 
+def _lead(x) -> str:
+    """Lead time in days; a missing value means the signal did not fire before the event."""
+    return "no early flag" if x is None or x != x else f"lead {x:.0f} d"
+
+
+def _ord(x) -> str:
+    n = int(round(float(x)))
+    suf = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n}{suf}"
+
+
 def _f(x, fmt="{:.3f}"):
     return "n/a" if x is None else fmt.format(x)
 
@@ -38,7 +49,7 @@ def fallback_answer(question: str, ctx: dict) -> str:
         return (f"[Model] As of **{s.get('observation_date')}** the risk classification is **{s.get('risk_classification')}** "
                 f"with {s.get('channels_active')} of 3 channels active. The Systemic Risk Indicator is "
                 f"{_f(s.get('systemic_risk_indicator'))} vs a threshold of {_f(s.get('systemic_risk_threshold'))} "
-                f"({_f((s.get('systemic_risk_percentile') or 0)*100, '{:.0f}')}th historical percentile).")
+                f"({_ord((s.get('systemic_risk_percentile') or 0)*100)} historical percentile).")
 
     if any(k in q for k in ["contribut", "driv", "attribut", "why is", "factor"]):
         parts.append(snapshot())
@@ -49,7 +60,7 @@ def fallback_answer(question: str, ctx: dict) -> str:
                        ("credit_stress_indicator", "Credit"), ("funding_stress_indicator", "Funding")):
             v = s.get(k) or {}
             pct = v.get("percentile", v.get("funding_percentile"))
-            parts.append(f"- [Data] {lab}: {_f((pct or 0)*100, '{:.0f}')}th percentile")
+            parts.append(f"- [Data] {lab}: {_ord((pct or 0)*100)} percentile")
     elif any(k in q for k in ["funding"]):
         f = s.get("funding_stress_indicator") or {}
         parts.append(f"[Model] Funding composite z = {_f(f.get('funding_composite_z'))}; funding spread at the "
@@ -65,7 +76,7 @@ def fallback_answer(question: str, ctx: dict) -> str:
     elif any(k in q for k in ["earlier", "lead", "warning", "outperform", "var", "compare"]) and "crisis" not in q:
         lt = ctx.get("crisis_lead_times_trading_days", {})
         for k, v in lt.items():
-            parts.append(f"- [Model] {k}: integrated lead {v.get('integrated_lead_days')} d, VaR lead {v.get('traditional_VaR_lead_days')} d")
+            parts.append(f"- [Model] {k}: integrated {_lead(v.get('integrated_lead_days'))}, VaR {_lead(v.get('traditional_VaR_lead_days'))}")
         fp = ctx.get("false_positive_rates", {})
         parts.append(f"[Model] False-positive rate: integrated {_f(fp.get('integrated_flag'))}, VaR {_f(fp.get('traditional_VaR_flag'))}.")
         parts.append("[Interpretation] Three events give no statistical power; a single early flag counts as a lead, "
@@ -75,8 +86,8 @@ def fallback_answer(question: str, ctx: dict) -> str:
         boot = ctx.get("bootstrap_precrisis_correlation", {})
         for k in lt:
             b = boot.get(k, {})
-            parts.append(f"- **{k}** [Model]: integrated lead {lt[k].get('integrated_lead_days')} d vs VaR "
-                         f"{lt[k].get('traditional_VaR_lead_days')} d; pre-crisis avg corr {_f(b.get('observed'))} "
+            parts.append(f"- **{k}** [Model]: integrated {_lead(lt[k].get('integrated_lead_days'))} vs VaR "
+                         f"{_lead(lt[k].get('traditional_VaR_lead_days'))}; pre-crisis avg corr {_f(b.get('observed'))} "
                          f"[{_f(b.get('ci_low'))}, {_f(b.get('ci_high'))}].")
         for cs in ctx.get("crisis_summaries", []):
             parts.append(f"- [Data] {cs['name']}: max cumulative drawdown {_f(cs.get('max_cum_drawdown_in_window'), '{:.1%}')}, "

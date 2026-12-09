@@ -32,7 +32,7 @@ def test_ewma_correlation_valid(toy_returns):
 def test_funding_regime_is_binary(sim):
     reg = funding_stress_regime(sim.df["funding_spread"], sim.df["xccy_basis_proxy"])
     reg = reg[0] if isinstance(reg, tuple) else reg
-    assert set(pd.Series(reg).dropna().unique()) <= {0, 1, True, False}
+    assert set(pd.Series(reg).dropna().unique()) <= {0, 1}
 
 
 def test_dcc_fit_and_lr(toy_returns):

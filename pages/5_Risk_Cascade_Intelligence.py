@@ -1,4 +1,3 @@
-import pandas as pd
 import streamlit as st
 
 from src.analytics.cascade_analysis import CASCADE_ORDER, event_sequence, hypothesis_check, zscores
@@ -26,11 +25,11 @@ panel = cas["panel"]
 
 t1, t2, t3, t4 = st.tabs(["Transmission network", "Event sequence in a crisis", "Indicator heatmap", "Lead-lag table"])
 with t1:
-    st.plotly_chart(cascade_network(cas["granger"]), use_container_width=True)
+    st.plotly_chart(cascade_network(cas["granger"]), width="stretch")
     g = cas["granger"].copy()
     st.markdown("**Estimated: pairwise Granger tests on daily changes** (p-values Bonferroni-adjusted across lags searched)")
     st.dataframe(g.drop(columns=[c for c in ["error"] if c in g]).style.format({"F_stat": "{:.2f}", "p_value": "{:.2e}"}),
-                 use_container_width=True, hide_index=True)
+                 width="stretch", hide_index=True)
     chain = [(CASCADE_ORDER[i], CASCADE_ORDER[i + 1]) for i in range(len(CASCADE_ORDER) - 1)]
     gi = g.set_index(["from", "to"])
     st.markdown("**Hypothesised chain links**")
@@ -53,8 +52,8 @@ with t2:
         z = c[1].slider("z-score threshold", 0.5, 3.0, 1.5, 0.25)
         s, e = STRESS_WINDOWS[name]
         seq = event_sequence(panel, s, e, pre, z)
-        st.plotly_chart(sequence_timeline(seq, s), use_container_width=True)
-        st.dataframe(seq, use_container_width=True, hide_index=True)
+        st.plotly_chart(sequence_timeline(seq, s), width="stretch")
+        st.dataframe(seq, width="stretch", hide_index=True)
         st.info("**Observed:** " + hypothesis_check(seq))
 
 with t3:
@@ -67,12 +66,12 @@ with t3:
     fig = go.Figure(go.Heatmap(z=zs.T.values, x=zs.index, y=list(zs.columns), zmin=-3, zmax=3,
                                colorscale=[[0, "#2563EB"], [0.5, "#111827"], [1, "#F2545B"]], colorbar=dict(title="z")))
     st.plotly_chart(ch.style(fig, "Stress heatmap: trailing 252-day z-scores", f"{lo.date()} → {hi.date()} · red = stressed", 360),
-                    use_container_width=True)
-    st.plotly_chart(ch.lines(zz, "Indicator z-scores over time", "z-score"), use_container_width=True)
+                    width="stretch")
+    st.plotly_chart(ch.lines(zz, "Indicator z-scores over time", "z-score"), width="stretch")
     show_data(panel.loc[lo:hi], key="cascade_panel")
 
 with t4:
     ll = cas["lead_lag"]
     st.markdown("**Observed: lead-lag cross-correlation of daily changes.** best_lag > 0 means *from* moves before *to*.")
     st.dataframe(ll.style.format({"corr_at_best_lag": "{:.3f}", "contemporaneous_corr": "{:.3f}"}),
-                 use_container_width=True, hide_index=True)
+                 width="stretch", hide_index=True)
