@@ -82,3 +82,26 @@ def test_exec_simulation_runs():
     assert at.session_state["pa_exec_sim"]["sri"] is not None
     [b for b in at.button if b.label == "Clear simulation"][0].click().run()
     assert "pa_exec_sim" not in at.session_state
+
+
+def test_assistant_is_last_section_and_llm_path(monkeypatch):
+    import re
+    for f in [ROOT / "app.py", *(ROOT / "pages").glob("*.py")]:
+        if f.name.startswith("8_"):
+            continue
+        lines = [l for l in f.read_text().strip().splitlines() if l.strip()]
+        assert lines[-1].startswith("page_assistant("), f.name
+
+    from src.ai import risk_copilot as rc
+    seen = {}
+
+    def fake_chat(msgs, cfg):
+        seen["m"] = msgs
+        return "LLM says hello"
+    monkeypatch.setattr(rc, "chat", fake_chat)
+    monkeypatch.setattr(rc, "load_config", lambda: rc.LLMConfig("k", "https://x", "m1") if hasattr(rc, "LLMConfig") else None, raising=False)
+    from src.ai.llm_client import LLMConfig
+    monkeypatch.setattr(rc, "load_config", lambda: LLMConfig("k", "https://x", "m1"))
+    ans = rc.ask("Explain this page", {"page_id": "exec", "page_guide": guide_for("exec")}, "Plain-language explanation", [])
+    assert ans.text == "LLM says hello" and "m1" in ans.source
+    assert "PAGE ASSISTANT MODE" in seen["m"][0]["content"] and "page_guide" in seen["m"][-1]["content"]

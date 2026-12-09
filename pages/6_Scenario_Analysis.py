@@ -18,7 +18,6 @@ b = load_core(sel)
 if b is None:
     st.stop()
 status_banner(b)
-page_assistant("scenario", b)
 p = b["params"]
 
 preset = st.selectbox("Preset", list(PRESETS))
@@ -71,3 +70,5 @@ out = pd.DataFrame({"current": pd.Series(bs), "scenario": pd.Series({k: v for k,
 meta = metadata_block("Scenario analysis (SIMULATED)", f"scenario as of {res['as_of']}", list(sel.tickers),
                       b["dataset"].source_label, "Simulated scenario", "src/analytics/scenario_engine.py", res["assumptions"])
 st.download_button("Export scenario (CSV)", to_csv_bytes(out, meta), "scenario_analysis.csv", "text/csv")
+
+page_assistant("scenario", b)

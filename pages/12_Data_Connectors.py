@@ -10,7 +10,6 @@ from src.visualization.dashboards import page_setup, show_data, sidebar
 page_setup("Data Connectors", "🔌")
 sidebar()
 st.title("Data Connectors")
-page_assistant("connectors", None)
 st.caption("Optional providers that switch on when their key is present in Streamlit secrets. Keys are never displayed or "
            "logged. Data here is end-of-day or delayed unless a provider states otherwise; it is shown for monitoring and "
            "cross-checking and is **not** an input to the estimated models.")
@@ -144,3 +143,5 @@ with tabs[2]:
             st.dataframe(pd.DataFrame(metas)[["source", "identifier", "status", "first_obs", "last_obs", "n_obs", "retrieved_at"]],
                          hide_index=True, width="stretch")
             show_data(df, key="crosscheck")
+
+page_assistant("connectors", None)

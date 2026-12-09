@@ -18,7 +18,6 @@ b = load_core(sel)
 if b is None:
     st.stop()
 status_banner(b)
-page_assistant("cascade", b)
 
 max_lag = st.slider("Maximum Granger lag (trading days)", 1, 20, 5)
 with st.spinner("Running pairwise Granger tests and lead-lag analysis…"):
@@ -77,3 +76,5 @@ with t4:
     st.markdown("**Observed: lead-lag cross-correlation of daily changes.** best_lag > 0 means *from* moves before *to*.")
     st.dataframe(ll.style.format({"corr_at_best_lag": "{:.3f}", "contemporaneous_corr": "{:.3f}"}),
                  width="stretch", hide_index=True)
+
+page_assistant("cascade", b)

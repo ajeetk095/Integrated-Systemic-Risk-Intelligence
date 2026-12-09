@@ -17,6 +17,13 @@ GROUNDING RULES — follow strictly:
 8. Be concise: short paragraphs or bullets, at most ~250 words unless asked for detail.
 """
 
+PAGE_RULES = """
+PAGE ASSISTANT MODE: the context has a "page_guide" for the page the user is viewing. You may explain what the page shows,
+how to read it and what its controls do using page_guide (that is documentation, not market data). Any numbers you quote
+must still come from the rest of the context. If the user asks for a value that is not in the context, say so and point to
+the control or page where it appears. Keep it short and practical.
+"""
+
 STYLE_HINTS = {
     "Executive summary": "Write a 4–6 bullet executive risk summary for a risk committee.",
     "Technical explanation": "Give a technical quantitative explanation suitable for a quant researcher.",

@@ -7,7 +7,6 @@ from src.visualization.dashboards import page_setup, sidebar
 page_setup("About", "ℹ️")
 sidebar()
 st.title(f"About {APP_SHORT}")
-page_assistant("about", None)
 st.markdown(f"**{APP_NAME} — {APP_TAGLINE}**")
 st.markdown("""
 ### Objective
@@ -48,3 +47,5 @@ OpenAI-compatible LLM API (OpenRouter by default) · pytest · GitHub Actions ·
 - GARCH is estimated in-sample; HAR-RV uses squared daily returns rather than intraday realized variance.
 """)
 st.warning(DISCLAIMER + " No regulatory approval, certification or guaranteed prediction is implied.")
+
+page_assistant("about", None)

@@ -9,7 +9,6 @@ from src.visualization.dashboards import load_core, page_setup, sidebar, status_
 page_setup("Data & Methodology", "📚")
 sel = sidebar()
 st.title("Data Sources & Methodology")
-page_assistant("data", None)
 b = load_core(sel)
 
 tabs = st.tabs(["Data directory", "Data quality", "Audit findings", "Methodology", "References"])
@@ -71,3 +70,5 @@ with tabs[4]:
 
 References above are the methodological sources of the implemented models (MLA style).
 """)
+
+page_assistant("data", None)

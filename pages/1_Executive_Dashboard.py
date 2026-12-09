@@ -18,7 +18,6 @@ b = load_core(sel)
 if b is None:
     st.stop()
 status_banner(b)
-page_assistant("exec", b)
 
 ind = b["indicators"].dropna(subset=["SRI"])
 if ind.empty:
@@ -160,3 +159,5 @@ st.subheader("Latest data observations")
 meta = pd.DataFrame([m.to_dict() for m in b["dataset"].metas])
 if len(meta):
     st.dataframe(meta[["identifier", "name", "source", "status", "last_obs", "retrieved_at"]], width="stretch", hide_index=True)
+
+page_assistant("exec", b)

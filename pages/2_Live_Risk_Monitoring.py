@@ -15,7 +15,6 @@ b = load_core(sel)
 if b is None:
     st.stop()
 status_banner(b)
-page_assistant("live", b)
 
 df, A, sig, sri = b["dataset"].df, list(sel.tickers), b["signals"], b["sri"]
 c1, c2 = st.columns([2, 1])
@@ -112,3 +111,5 @@ with tabs[5]:
                                 width="stretch")
             st.dataframe(pd.DataFrame([m.to_dict() for m in metas])[["identifier", "name", "status", "last_obs", "retrieved_at"]],
                          hide_index=True, width="stretch")
+
+page_assistant("live", b)

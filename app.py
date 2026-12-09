@@ -13,7 +13,6 @@ sel = sidebar()
 
 st.markdown("<div class='small-muted'>MScFE 692 · Capstone Review · Group Work Project 1</div>", unsafe_allow_html=True)
 st.title(f"{APP_SHORT} — {APP_NAME}")
-page_assistant("home", None)
 st.markdown(f"#### {APP_TAGLINE}")
 st.write(
     "Does integrated monitoring of **credit, funding, volatility and correlation** warn of systemic stress earlier than "
@@ -58,3 +57,5 @@ st.markdown(
     "data. See *Data & Methodology → Audit findings*."
 )
 st.caption(DISCLAIMER)
+
+page_assistant("home", None)

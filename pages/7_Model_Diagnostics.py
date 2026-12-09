@@ -15,7 +15,6 @@ b = load_core(sel)
 if b is None:
     st.stop()
 status_banner(b)
-page_assistant("diagnostics", b)
 df, A, p = b["dataset"].df, list(sel.tickers), b["params"]
 
 tabs = st.tabs(["Eight improvements", "Parameters & windows", "Data diagnostics", "GARCH residuals",
@@ -102,3 +101,5 @@ with tabs[6]:
         pdf_tables = {k: t for k, t in tables.items() if k != "Indicators"}
         st.download_button("Download PDF summary", to_pdf_bytes("Systemic Risk Intelligence — Diagnostics Summary", meta, pdf_tables),
                            "systemic_risk_diagnostics.pdf", "application/pdf")
+
+page_assistant("diagnostics", b)

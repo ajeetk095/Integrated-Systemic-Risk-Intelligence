@@ -16,7 +16,6 @@ b = load_core(sel)
 if b is None:
     st.stop()
 status_banner(b)
-page_assistant("models", b)
 df, A, sri = b["dataset"].df, list(sel.tickers), b["sri"]
 
 tabs = st.tabs(["A · PCA Systemic Risk Indicator", "B · Quantile regression", "C · DCC-GARCH & funding stress",
@@ -166,3 +165,5 @@ with tabs[4]:
         st.plotly_chart(ch.band_chart(band, "Average correlation with 95% bootstrap band"), width="stretch")
         st.caption(f"Median CI width {band['ci_high'].sub(band['ci_low']).median():.3f}: correlation shifts smaller than this "
                    "cannot be distinguished from estimation noise.")
+
+page_assistant("models", b)

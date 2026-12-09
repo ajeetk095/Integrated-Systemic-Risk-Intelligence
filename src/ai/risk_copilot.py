@@ -14,7 +14,7 @@ from ..utils.validation import validate_user_question
 from .context_builder import to_json
 from .page_guides import guide_for, guide_markdown, match_faq
 from .llm_client import LLMUnavailable, chat, load_config
-from .prompts import SYSTEM_PROMPT, build_user_prompt
+from .prompts import PAGE_RULES, SYSTEM_PROMPT, build_user_prompt
 
 
 @dataclass
@@ -142,7 +142,7 @@ def ask(question: str, ctx: dict, style: str = "Executive summary", history: lis
     if not cfg.configured:
         return CopilotAnswer(fallback_answer(question, ctx), "Rule-based fallback", keys,
                              "No LLM API key configured — showing a rule-based answer.")
-    msgs = [{"role": "system", "content": SYSTEM_PROMPT}]
+    msgs = [{"role": "system", "content": SYSTEM_PROMPT + (PAGE_RULES if ctx.get("page_id") else "")}]
     for h in (history or [])[-6:]:
         if h.get("role") in ("user", "assistant"):
             msgs.append({"role": h["role"], "content": str(h["content"])[:2000]})

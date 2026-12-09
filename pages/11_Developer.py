@@ -13,7 +13,6 @@ page_setup("Developer", "👤")
 sidebar()
 
 st.title("About the Developer")
-page_assistant("developer", None)
 left, right = st.columns([1.35, 1], gap="large")
 
 with left:
@@ -89,3 +88,5 @@ with right:
                 ok, msg = cs.test_connection()
                 (st.success if ok else st.error)(msg)
     st.caption("Messages are delivered by email and not stored by this app.")
+
+page_assistant("developer", None)

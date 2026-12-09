@@ -16,7 +16,6 @@ b = load_core(sel)
 if b is None:
     st.stop()
 status_banner(b)
-page_assistant("crisis", b)
 df, A, sig, sri = b["dataset"].df, list(sel.tickers), b["signals"], b["sri"]
 p = b["params"]
 
@@ -117,3 +116,5 @@ st.subheader("Crisis comparison")
 all_s = [crisis_summary(df, A, sig, sri, n, p.lead_lookback) for n in available]
 st.dataframe(comparison_table(all_s), width="stretch")
 st.session_state["crisis_summaries"] = all_s
+
+page_assistant("crisis", b)
