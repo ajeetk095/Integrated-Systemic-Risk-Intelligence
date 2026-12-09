@@ -244,3 +244,13 @@ def _flatten_secrets(secrets, _depth: int = 0) -> dict:
         else:
             out[str(k).lower()] = v
     return out
+
+
+# Public developer profile — edit these values to change the footer and the Developer page. Not secrets.
+DEVELOPER = {
+    "name": "Ajeet Kumar",
+    "linkedin": "https://www.linkedin.com/in/ajeek095/",
+    "email": "ajeetk095@gmail.com",
+    "github": "https://github.com/ajeetk095",
+    "repo": "https://github.com/ajeetk095/Integrated-Systemic-Risk-Intelligence",
+}

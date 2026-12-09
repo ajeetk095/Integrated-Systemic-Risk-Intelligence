@@ -90,7 +90,7 @@ def test_assistant_is_last_section_and_llm_path(monkeypatch):
         if f.name.startswith("8_"):
             continue
         lines = [l for l in f.read_text().strip().splitlines() if l.strip()]
-        assert lines[-1].startswith("page_assistant("), f.name
+        assert lines[-1] == "profile_footer()" and lines[-2].startswith("page_assistant("), f.name
 
     from src.ai import risk_copilot as rc
     seen = {}
@@ -105,3 +105,20 @@ def test_assistant_is_last_section_and_llm_path(monkeypatch):
     ans = rc.ask("Explain this page", {"page_id": "exec", "page_guide": guide_for("exec")}, "Plain-language explanation", [])
     assert ans.text == "LLM says hello" and "m1" in ans.source
     assert "PAGE ASSISTANT MODE" in seen["m"][0]["content"] and "page_guide" in seen["m"][-1]["content"]
+
+
+def test_profile_footer_and_avatar(tmp_path, monkeypatch):
+    from src.utils.config import DEVELOPER
+    from src.visualization import profile as pf
+    for f in [ROOT / "app.py", *(ROOT / "pages").glob("*.py")]:
+        assert f.read_text().rstrip().endswith("profile_footer()"), f.name
+    html = pf.links_html()
+    assert html.count("<svg") == 4
+    for v in (DEVELOPER["linkedin"], DEVELOPER["github"], DEVELOPER["repo"], "mailto:" + DEVELOPER["email"]):
+        assert v in html
+    monkeypatch.setattr(pf, "ASSETS", tmp_path)
+    assert "AK" in pf.avatar_html() and "<img" not in pf.avatar_html()
+    from PIL import Image
+    Image.new("RGB", (50, 50), "red").save(tmp_path / "developer.png")
+    out = pf.avatar_html(120)
+    assert "<img" in out and "data:image/png;base64," in out and "border-radius:50%" in out

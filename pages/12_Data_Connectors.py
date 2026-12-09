@@ -6,6 +6,7 @@ from src.data.providers import ProviderError
 from src.visualization import charts as ch
 from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import page_setup, show_data, sidebar
+from src.visualization.profile import profile_footer
 
 page_setup("Data Connectors", "🔌")
 sidebar()
@@ -145,3 +146,4 @@ with tabs[2]:
             show_data(df, key="crosscheck")
 
 page_assistant("connectors", None)
+profile_footer()

@@ -8,6 +8,7 @@ from src.ai.risk_copilot import ask
 from src.services import model_service as ms
 from src.utils.validation import ValidationError
 from src.visualization.dashboards import load_core, page_setup, sidebar, status_banner
+from src.visualization.profile import profile_footer
 
 page_setup("AI Risk Copilot", "🤖")
 sel = sidebar()
@@ -80,3 +81,4 @@ if st.session_state["chat"] and st.button("Clear conversation"):
     st.session_state["chat"] = []
     st.rerun()
 st.caption("Not investment advice. The AI has not independently verified any market fact; all numbers come from the context above.")
+profile_footer()

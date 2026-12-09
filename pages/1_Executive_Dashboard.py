@@ -10,6 +10,7 @@ from src.utils.validation import ValidationError
 from src.visualization import charts as ch
 from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import card, date_window_slider, fmt, load_core, page_setup, risk_pill, show_data, sidebar, status_banner
+from src.visualization.profile import profile_footer
 
 page_setup("Executive Dashboard", "📊")
 sel = sidebar()
@@ -161,3 +162,4 @@ if len(meta):
     st.dataframe(meta[["identifier", "name", "source", "status", "last_obs", "retrieved_at"]], width="stretch", hide_index=True)
 
 page_assistant("exec", b)
+profile_footer()

@@ -7,6 +7,7 @@ import streamlit as st
 from src.utils.config import APP_NAME, APP_SHORT, APP_TAGLINE, DISCLAIMER
 from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import card, page_setup, sidebar
+from src.visualization.profile import profile_footer
 
 page_setup("Home", "📡")
 sel = sidebar()
@@ -59,3 +60,4 @@ st.markdown(
 st.caption(DISCLAIMER)
 
 page_assistant("home", None)
+profile_footer()

@@ -8,6 +8,7 @@ from src.utils.config import CRISIS_NOTES, STRESS_WINDOWS
 from src.visualization import charts as ch
 from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import fmt, load_core, page_setup, show_data, sidebar, status_banner
+from src.visualization.profile import profile_footer
 
 page_setup("Historical Crisis Analysis", "🏛️")
 sel = sidebar()
@@ -118,3 +119,4 @@ st.dataframe(comparison_table(all_s), width="stretch")
 st.session_state["crisis_summaries"] = all_s
 
 page_assistant("crisis", b)
+profile_footer()

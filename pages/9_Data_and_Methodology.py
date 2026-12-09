@@ -5,6 +5,7 @@ from src.services.export_service import metadata_block, to_csv_bytes
 from src.utils.config import FRED_SERIES, PROJECT_ROOT, TICKER_NAMES
 from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import load_core, page_setup, sidebar, status_banner
+from src.visualization.profile import profile_footer
 
 page_setup("Data & Methodology", "📚")
 sel = sidebar()
@@ -72,3 +73,4 @@ References above are the methodological sources of the implemented models (MLA s
 """)
 
 page_assistant("data", None)
+profile_footer()

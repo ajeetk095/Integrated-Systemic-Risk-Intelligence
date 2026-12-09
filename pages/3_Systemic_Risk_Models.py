@@ -7,6 +7,7 @@ from src.services import model_service as ms
 from src.visualization import charts as ch
 from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import date_window_slider, fmt, load_core, page_setup, show_data, sidebar, status_banner
+from src.visualization.profile import profile_footer
 
 page_setup("Systemic Risk Models", "🧮")
 sel = sidebar()
@@ -167,3 +168,4 @@ with tabs[4]:
                    "cannot be distinguished from estimation noise.")
 
 page_assistant("models", b)
+profile_footer()

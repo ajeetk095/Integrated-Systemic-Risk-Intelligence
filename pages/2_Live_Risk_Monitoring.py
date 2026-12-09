@@ -7,6 +7,7 @@ from src.utils.config import TICKER_NAMES
 from src.visualization import charts as ch
 from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import date_window_slider, load_core, page_setup, show_data, sidebar, status_banner
+from src.visualization.profile import profile_footer
 
 page_setup("Live Risk Monitoring", "📈")
 sel = sidebar()
@@ -113,3 +114,4 @@ with tabs[5]:
                          hide_index=True, width="stretch")
 
 page_assistant("live", b)
+profile_footer()

@@ -8,6 +8,7 @@ from src.utils.config import get_secret
 from src.utils.validation import ValidationError
 from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import page_setup, sidebar
+from src.visualization.profile import avatar_html, links_html, profile_footer
 
 page_setup("Developer", "👤")
 sidebar()
@@ -16,13 +17,17 @@ st.title("About the Developer")
 left, right = st.columns([1.35, 1], gap="large")
 
 with left:
-    st.markdown("""
+    pic, card_col = st.columns([1, 2.2], vertical_alignment="center")
+    pic.markdown(avatar_html(150), unsafe_allow_html=True)
+    with card_col:
+        st.markdown("""
 <div class='sri-card'>
 <div class='lbl'>Developer</div>
 <div class='val' style='font-family:IBM Plex Sans'>Ajeet Kumar</div>
 <div class='sub'>Quantitative finance · Financial engineering · Bangalore, India</div>
 </div>
 """, unsafe_allow_html=True)
+        st.markdown(links_html(), unsafe_allow_html=True)
     st.markdown("""
 Hi, I'm **Ajeet Kumar**, an aspiring quantitative finance professional based in Bangalore. I hold a **B.Tech in Information
 Technology** (Dr. A.P.J. Abdul Kalam Technical University), an **M.Tech in Computer Science and Engineering** (Netaji Subhas
@@ -40,10 +45,6 @@ Markowitz MVO, Black-Litterman, Monte Carlo simulation — alongside machine lea
 I'm looking for a full-time role in **quantitative research or financial engineering** and would love to hear from teams
 working on interesting problems in that space.
 """)
-    links = {k: get_secret(v) for k, v in {"LinkedIn": "DEVELOPER_LINKEDIN_URL", "GitHub": "DEVELOPER_GITHUB_URL"}.items()}
-    shown = [f"[{k}]({v})" for k, v in links.items() if v and v.startswith("https://")]
-    if shown:
-        st.markdown(" · ".join(shown))
     st.markdown("`Python` `C++` `SQL` `Portfolio optimization` `Risk modelling` `Time-series econometrics` `Machine learning` "
                 "`Streamlit`")
 
@@ -90,3 +91,4 @@ with right:
     st.caption("Messages are delivered by email and not stored by this app.")
 
 page_assistant("developer", None)
+profile_footer()

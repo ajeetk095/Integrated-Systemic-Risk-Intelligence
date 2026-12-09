@@ -7,6 +7,7 @@ from src.services.export_service import metadata_block, to_excel_bytes, to_pdf_b
 from src.visualization import charts as ch
 from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import load_core, page_setup, sidebar, status_banner
+from src.visualization.profile import profile_footer
 
 page_setup("Model Diagnostics", "🔬")
 sel = sidebar()
@@ -103,3 +104,4 @@ with tabs[6]:
                            "systemic_risk_diagnostics.pdf", "application/pdf")
 
 page_assistant("diagnostics", b)
+profile_footer()

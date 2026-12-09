@@ -3,6 +3,7 @@ import streamlit as st
 from src.utils.config import APP_NAME, APP_SHORT, APP_TAGLINE, DISCLAIMER
 from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import page_setup, sidebar
+from src.visualization.profile import profile_footer
 
 page_setup("About", "ℹ️")
 sidebar()
@@ -49,3 +50,4 @@ OpenAI-compatible LLM API (OpenRouter by default) · pytest · GitHub Actions ·
 st.warning(DISCLAIMER + " No regulatory approval, certification or guaranteed prediction is implied.")
 
 page_assistant("about", None)
+profile_footer()

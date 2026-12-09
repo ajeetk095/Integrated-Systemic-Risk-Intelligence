@@ -6,6 +6,7 @@ from src.utils.config import STRESS_WINDOWS
 from src.visualization import charts as ch
 from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import date_window_slider, load_core, page_setup, show_data, sidebar, status_banner
+from src.visualization.profile import profile_footer
 from src.visualization.risk_network import cascade_network, sequence_timeline
 
 page_setup("Risk Cascade Intelligence", "🕸️")
@@ -78,3 +79,4 @@ with t4:
                  width="stretch", hide_index=True)
 
 page_assistant("cascade", b)
+profile_footer()

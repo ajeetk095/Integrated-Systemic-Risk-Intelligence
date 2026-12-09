@@ -7,6 +7,7 @@ from src.services.export_service import metadata_block, to_csv_bytes
 from src.visualization import charts as ch
 from src.visualization.page_assistant import page_assistant
 from src.visualization.dashboards import fmt, load_core, page_setup, sidebar, status_banner
+from src.visualization.profile import profile_footer
 
 page_setup("Scenario Analysis", "🧪")
 sel = sidebar()
@@ -72,3 +73,4 @@ meta = metadata_block("Scenario analysis (SIMULATED)", f"scenario as of {res['as
 st.download_button("Export scenario (CSV)", to_csv_bytes(out, meta), "scenario_analysis.csv", "text/csv")
 
 page_assistant("scenario", b)
+profile_footer()
